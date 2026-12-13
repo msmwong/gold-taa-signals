@@ -1,0 +1,3469 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gold TAA Signals — Institutional Tactical Asset Allocation Terminal</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Semantic theme tokens are injected by the host or initialized via initBullionTheme() JS. */
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--background);
+      color: var(--foreground);
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .font-editorial {
+      font-family: Georgia, "Times New Roman", Times, serif;
+    }
+    .font-mono-num {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .surface-card {
+      background-color: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: 10px;
+    }
+    .surface-elevated {
+      background-color: var(--sidebar);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+    }
+    .surface-sub {
+      background-color: var(--content);
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+    }
+
+    .eyebrow {
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted-foreground);
+    }
+
+    /* Badges using color-mix for seamless Dark, Light & Antigravity host theme support */
+    .badge-action {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      white-space: nowrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .badge-buy {
+      background-color: color-mix(in srgb, var(--success) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--success) 45%, transparent);
+      color: var(--success);
+    }
+    .badge-sell {
+      background-color: color-mix(in srgb, var(--error) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--error) 45%, transparent);
+      color: var(--error);
+    }
+    .badge-exit {
+      background-color: color-mix(in srgb, var(--warning) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);
+      color: var(--warning);
+    }
+    .badge-hold {
+      background-color: var(--secondary);
+      border: 1px solid var(--border);
+      color: var(--muted-foreground);
+    }
+    .badge-gold {
+      background-color: color-mix(in srgb, var(--primary) 16%, transparent);
+      border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);
+      color: var(--primary);
+    }
+
+    .stance-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: nowrap;
+    }
+    .stance-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      flex-shrink: 0;
+    }
+
+    .pillar-pill {
+      display: inline-flex;
+      align-items: center;
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 9999px;
+      white-space: nowrap;
+    }
+
+    .mandate-tag {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      line-height: 1.2;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+    .mandate-ls {
+      border: 1px solid var(--border);
+      color: var(--foreground);
+      background-color: var(--secondary);
+    }
+    .mandate-lf {
+      border: 1px solid var(--card-border);
+      color: var(--muted-foreground);
+      background-color: transparent;
+    }
+
+    .control-btn {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 5px 11px;
+      border-radius: 7px;
+      border: 1px solid var(--border);
+      background-color: var(--secondary);
+      color: var(--muted-foreground);
+      cursor: pointer;
+      transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+      white-space: nowrap;
+    }
+    .control-btn:hover {
+      background-color: var(--accent);
+      color: var(--foreground);
+    }
+    .control-btn.active {
+      background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .series-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 9999px;
+      border: 1px solid var(--border);
+      background-color: var(--secondary);
+      color: var(--muted-foreground);
+      cursor: pointer;
+      transition: all 120ms ease;
+      white-space: nowrap;
+    }
+    .series-chip:hover {
+      background-color: var(--accent);
+      color: var(--foreground);
+    }
+    .series-chip.active {
+      color: var(--foreground);
+      background-color: var(--card);
+    }
+
+    /* Tables */
+    .data-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0;
+      font-size: 13px;
+    }
+    .data-table thead th {
+      background-color: var(--sidebar);
+      color: var(--muted-foreground);
+      font-size: 12px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--card-border);
+      white-space: nowrap;
+      user-select: none;
+    }
+    .data-table thead th.sortable {
+      cursor: pointer;
+    }
+    .data-table thead th.sortable:hover {
+      color: var(--foreground);
+    }
+    .data-table tbody td {
+      padding: 11px 10px;
+      border-bottom: 1px solid var(--card-border);
+      vertical-align: middle;
+      white-space: nowrap;
+    }
+    .data-table tbody tr.signal-row {
+      cursor: pointer;
+      transition: background-color 110ms ease;
+    }
+    .data-table tbody tr.signal-row:hover td {
+      background-color: var(--accent);
+    }
+    .data-table tbody tr.summary-composite td {
+      background-color: color-mix(in srgb, var(--primary) 8%, var(--card));
+      border-top: 2px solid color-mix(in srgb, var(--primary) 50%, transparent);
+      font-weight: 600;
+    }
+    .data-table tbody tr.summary-composite:hover td {
+      background-color: color-mix(in srgb, var(--primary) 14%, var(--card));
+    }
+    .data-table tbody tr.summary-benchmark td {
+      background-color: var(--sidebar);
+      font-weight: 500;
+    }
+
+    /* Sticky first column for mobile horizontal table scrolling */
+    .sticky-col {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background-color: var(--card);
+      box-shadow: 2px 0 6px -2px rgba(0, 0, 0, 0.25);
+    }
+    .data-table thead th.sticky-col {
+      background-color: var(--sidebar);
+      z-index: 3;
+    }
+    .data-table tbody tr.signal-row:hover td.sticky-col {
+      background-color: var(--accent);
+    }
+    .data-table tbody tr.summary-composite td.sticky-col {
+      background-color: color-mix(in srgb, var(--primary) 8%, var(--card));
+    }
+    .data-table tbody tr.summary-composite:hover td.sticky-col {
+      background-color: color-mix(in srgb, var(--primary) 14%, var(--card));
+    }
+    .data-table tbody tr.summary-benchmark td.sticky-col {
+      background-color: var(--sidebar);
+    }
+
+    /* Floating Chart Tooltip */
+    .chart-tooltip {
+      position: absolute;
+      pointer-events: none;
+      z-index: 30;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 12px;
+      color: var(--foreground);
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      min-width: 190px;
+      max-width: 290px;
+      opacity: 0;
+      transition: opacity 80ms ease;
+    }
+    .chart-tooltip.visible {
+      opacity: 1;
+    }
+
+    /* Modal / Drawer */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background-color: rgba(6, 9, 14, 0.72);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+    }
+    .modal-backdrop.open {
+      display: flex;
+    }
+    .modal-panel {
+      width: 100%;
+      max-width: 1080px;
+      max-height: 92vh;
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+    }
+    .modal-body {
+      overflow-y: auto;
+      padding: 20px;
+      flex: 1 1 auto;
+    }
+    @media (max-width: 640px) {
+      .modal-backdrop { padding: 0; align-items: flex-end; }
+      .modal-panel { max-height: 94vh; border-radius: 14px 14px 0 0; }
+      .modal-body { padding: 14px; }
+    }
+
+    /* Subtle pulse for live alert dot */
+    @keyframes alertPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .pulse-dot {
+      animation: alertPulse 2s ease-in-out infinite;
+    }
+
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar { height: 7px; width: 7px; }
+    ::-webkit-scrollbar-track { background: var(--content); }
+    ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+  </style>
+</head>
+<body>
+  <div id="app" class="max-w-[1360px] mx-auto px-3 sm:px-6 lg:px-8 py-4 sm:py-6 space-y-6">
+
+    <!-- ==================== VIEW 1: EXECUTIVE COMPOSITE HEADER ==================== -->
+    <header class="surface-card p-4 sm:p-5">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 pb-4 border-b" style="border-color: var(--card-border);">
+        <div class="flex items-start sm:items-center gap-3.5">
+          <!-- Inline SVG Burnished Gold Ingot Emblem -->
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background: color-mix(in srgb, var(--primary) 16%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 45%, transparent);">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path d="M4.5 17.5L7 9.5H17L19.5 17.5H4.5Z" stroke="var(--primary)" stroke-width="1.8" stroke-linejoin="round" fill="color-mix(in srgb, var(--primary) 22%, transparent)" />
+              <path d="M8.5 9.5L10 6.5H14L15.5 9.5" stroke="var(--primary)" stroke-width="1.6" stroke-linejoin="round" />
+              <line x1="7.5" y1="13.5" x2="16.5" y2="13.5" stroke="var(--primary)" stroke-width="1.4" stroke-linecap="round" />
+            </svg>
+          </div>
+          <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h1 class="font-editorial text-2xl sm:text-[26px] font-bold tracking-tight" style="color: var(--foreground); line-height: 1.15;">GOLD TAA SIGNALS</h1>
+              <span class="badge-action badge-gold">8-SIGNAL COMPOSITE</span>
+            </div>
+            <p class="text-xs sm:text-[13px] mt-1" style="color: var(--muted-foreground);">
+              Institutional Tactical Asset Allocation Terminal &middot;
+              <span id="hdr-dates" class="font-mono-num"></span>
+            </p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2.5">
+          <button id="hdr-alert-pill" type="button" class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors" style="background: var(--secondary); border: 1px solid var(--border); color: var(--foreground);">
+            <span id="hdr-alert-dot" class="w-2 h-2 rounded-full"></span>
+            <span id="hdr-alert-text" class="font-mono-num">Checking alerts...</span>
+          </button>
+
+          <div class="px-3 py-1.5 rounded-lg text-xs font-mono-num" style="background: var(--sidebar); border: 1px solid var(--card-border); color: var(--muted-foreground);">
+            As-Of NY Close: <strong id="hdr-asof" style="color: var(--foreground);">—</strong>
+            <span class="hidden sm:inline"> &middot; <span id="hdr-hkt">—</span></span>
+          </div>
+
+          <button id="theme-toggle-btn" type="button" onclick="toggleBullionTheme()" aria-label="Toggle Light and Dark Theme" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer transition-colors" style="background: var(--secondary); border: 1px solid var(--border); color: var(--foreground);">
+            <span id="theme-toggle-icon" aria-hidden="true"></span>
+            <span id="theme-toggle-label">Theme</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Live Market Ticker Strip (6 Cards) -->
+      <div id="market-ticker-strip" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 pt-4"></div>
+    </header>
+
+    <!-- Active Alert Callout Banner (Shown dynamically when any_action_today === true) -->
+    <section id="active-alert-banner" class="hidden surface-card p-4" style="border-left: 4px solid var(--warning); background: color-mix(in srgb, var(--warning) 8%, var(--card));"></section>
+
+    <!-- Hero Row: Composite Semicircular Gauge (5 cols) + 4-Card KPI Strip & Open Position (7 cols) -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+      <!-- Composite Gauge & 4-Pillar Breakdown -->
+      <div class="lg:col-span-5 surface-card p-4 sm:p-5 flex flex-col justify-between gap-4">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="eyebrow">Composite TAA Signal</div>
+            <h2 class="font-editorial text-lg font-bold mt-0.5" style="color: var(--foreground);">Allocation Gauge &amp; Breadth</h2>
+          </div>
+          <div id="composite-badges" class="flex items-center gap-1.5 flex-wrap justify-end"></div>
+        </div>
+
+        <!-- SVG Semicircular Gauge -->
+        <div class="flex flex-col items-center">
+          <div id="composite-gauge-wrap" class="w-full max-w-[330px]"></div>
+          <div class="flex flex-wrap items-center justify-center gap-2 mt-1">
+            <span id="composite-tier-pill" class="badge-action badge-gold"></span>
+            <span id="composite-weight-pill" class="text-xs font-mono-num font-semibold px-2.5 py-1 rounded-md" style="background: var(--sidebar); border: 1px solid var(--card-border); color: var(--foreground);"></span>
+          </div>
+        </div>
+
+        <!-- Breadth Bar (Long / Flat / Short) -->
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-xs">
+            <span class="font-semibold" style="color: var(--muted-foreground);">Signal Breadth (8 Signals)</span>
+            <span id="composite-breadth-text" class="font-mono-num font-semibold" style="color: var(--foreground);"></span>
+          </div>
+          <div id="composite-breadth-bar" class="h-2.5 rounded-full overflow-hidden flex" style="background: var(--sidebar); border: 1px solid var(--card-border);"></div>
+        </div>
+
+        <!-- 4-Pillar Mini Scores -->
+        <div class="pt-3 border-t space-y-2.5" style="border-color: var(--card-border);">
+          <div class="eyebrow">4-Pillar Sub-Scores (-1.0 to +1.0)</div>
+          <div id="pillar-breakdown-list" class="space-y-2"></div>
+        </div>
+      </div>
+
+      <!-- Right 7 Cols: 4-Card KPI Strip + Composite Open Trade Telemetry -->
+      <div class="lg:col-span-7 flex flex-col gap-4">
+        <div id="kpi-strip" class="grid grid-cols-1 sm:grid-cols-2 gap-4 flex-1"></div>
+        <div id="composite-open-trade-card" class="surface-card p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 2: SIGNAL MATRIX TABLE ==================== -->
+    <section class="surface-card overflow-hidden">
+      <div class="p-4 sm:p-5 border-b flex flex-col md:flex-row md:items-center md:justify-between gap-3" style="border-color: var(--card-border);">
+        <div>
+          <div class="eyebrow">Quantitative Scorecard &middot; 14-Year Evaluation</div>
+          <h2 class="font-editorial text-lg font-bold mt-0.5" style="color: var(--foreground);">8-Signal Matrix &amp; Benchmark Comparison</h2>
+          <p class="text-xs mt-0.5" style="color: var(--muted-foreground);">Click any column header to sort. Click any signal row (or Composite TAA) to open the 5-year indicator drilldown.</p>
+        </div>
+        <div id="pillar-filter-chips" class="flex flex-wrap items-center gap-1.5"></div>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="data-table" id="signal-matrix-table">
+          <thead>
+            <tr>
+              <th class="sticky-col text-left sortable" data-sort="name">Signal &amp; Pillar <span class="sort-ind"></span></th>
+              <th class="text-center">Mandate</th>
+              <th class="text-center">Stance</th>
+              <th class="text-center">Action</th>
+              <th class="text-right">Indicator</th>
+              <th class="text-right sortable" data-sort="hit_rate_pct">Hit Rate % <span class="sort-ind"></span></th>
+              <th class="text-right sortable" data-sort="directional_accuracy_pct">Dir. Acc. <span class="sort-ind"></span></th>
+              <th class="text-right sortable" data-sort="cagr_pct">CAGR % <span class="sort-ind"></span></th>
+              <th class="text-right sortable" data-sort="sharpe_ratio">Sharpe <span class="sort-ind"></span></th>
+              <th class="text-right sortable" data-sort="max_drawdown_pct">Max DD % <span class="sort-ind"></span></th>
+              <th class="text-right sortable" data-sort="profit_factor">Prof. Fac. <span class="sort-ind"></span></th>
+              <th class="text-right sortable" data-sort="total_completed_trades">Trades <span class="sort-ind"></span></th>
+              <th class="text-right sortable" data-sort="last_signal_date">Last Flip <span class="sort-ind"></span></th>
+            </tr>
+          </thead>
+          <tbody id="signal-matrix-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 3: EQUITY CURVE & UNDERWATER DRAWDOWN ==================== -->
+    <section class="surface-card p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <div>
+          <div class="eyebrow">Historical Wealth &amp; Risk Trajectory</div>
+          <h2 class="font-editorial text-lg font-bold mt-0.5" style="color: var(--foreground);">Growth of $10,000 &amp; Underwater Drawdown</h2>
+          <p id="equity-subtitle" class="text-xs mt-0.5" style="color: var(--muted-foreground);">Net of 5 bps one-way transaction costs &middot; Strictly causal next-bar execution</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Timeframe Selector -->
+          <div class="inline-flex items-center p-0.5 rounded-lg gap-0.5" style="background: var(--sidebar); border: 1px solid var(--card-border);" id="eq-tf-group">
+            <button type="button" class="control-btn border-0" data-tf="1Y">1Y</button>
+            <button type="button" class="control-btn border-0" data-tf="3Y">3Y</button>
+            <button type="button" class="control-btn border-0" data-tf="5Y">5Y</button>
+            <button type="button" class="control-btn border-0" data-tf="10Y">10Y</button>
+            <button type="button" class="control-btn border-0 active" data-tf="ALL">ALL</button>
+          </div>
+          <!-- Scale Selector -->
+          <div class="inline-flex items-center p-0.5 rounded-lg gap-0.5" style="background: var(--sidebar); border: 1px solid var(--card-border);" id="eq-scale-group">
+            <button type="button" class="control-btn border-0 active" data-scale="linear">Linear</button>
+            <button type="button" class="control-btn border-0" data-scale="log">Log</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Interactive Series Toggle Chips -->
+      <div id="eq-series-chips" class="flex flex-wrap items-center gap-1.5"></div>
+
+      <!-- Dual Synchronized High-DPI Canvases -->
+      <div id="equity-charts-container" class="relative space-y-2">
+        <div>
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold" style="color: var(--muted-foreground);" id="eq-panel-label">Portfolio Equity ($10,000 Base)</span>
+            <span class="font-mono-num" style="color: var(--muted-foreground);" id="eq-window-range"></span>
+          </div>
+          <div class="w-full h-[270px] sm:h-[340px] relative">
+            <canvas id="equity-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+        </div>
+
+        <div class="pt-1 border-t" style="border-color: var(--card-border);">
+          <div class="flex items-center justify-between text-xs mb-1">
+            <span class="font-semibold" style="color: var(--muted-foreground);">Underwater Drawdown (%)</span>
+            <span class="font-mono-num" style="color: var(--muted-foreground);">Peak-to-trough decline from running high</span>
+          </div>
+          <div class="w-full h-[125px] sm:h-[145px] relative">
+            <canvas id="drawdown-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+          </div>
+        </div>
+
+        <!-- Unified Floating Crosshair Tooltip -->
+        <div id="equity-tooltip" class="chart-tooltip"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 4: HIT RATE, RISK-RETURN & CORRELATION ==================== -->
+    <section class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <!-- Left Card: Trade Hit Rate % Horizontal Bar Chart -->
+      <div class="surface-card p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <div>
+          <div class="eyebrow">Win-Rate vs. Payoff Asymmetry</div>
+          <h2 class="font-editorial text-lg font-bold mt-0.5" style="color: var(--foreground);">Trade Hit Rate % &amp; Profit Factor</h2>
+          <p class="text-xs mt-0.5" style="color: var(--muted-foreground);">Sorted descending &middot; Trend signals win less often but carry higher Profit Factor (PF) skew. Click a bar to drill down.</p>
+        </div>
+        <div id="hitrate-chart-wrap" class="relative w-full"></div>
+      </div>
+
+      <!-- Right Card: Risk-Return Scatter Plot -->
+      <div class="surface-card p-4 sm:p-5 flex flex-col justify-between gap-3">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <div class="eyebrow">Risk-Adjusted Efficiency</div>
+            <h2 class="font-editorial text-lg font-bold mt-0.5" style="color: var(--foreground);">Risk-Return Frontier (Vol vs. CAGR)</h2>
+            <p class="text-xs mt-0.5" style="color: var(--muted-foreground);">Bubble size = Time in Market % &middot; Diamond = Composite TAA &middot; Star = GLD Buy &amp; Hold.</p>
+          </div>
+        </div>
+        <div class="relative w-full h-[310px] sm:h-[340px]">
+          <canvas id="scatter-canvas" class="w-full h-full block cursor-pointer"></canvas>
+          <div id="scatter-tooltip" class="chart-tooltip"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabbed Portfolio Diversification Matrix: 8x8 Correlation Heatmap & Monthly Returns Heatmap -->
+    <section class="surface-card p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+          <div class="eyebrow">Cross-Signal Diversification &amp; Calendar Returns</div>
+          <h2 class="font-editorial text-lg font-bold mt-0.5" style="color: var(--foreground);" id="matrix-section-title">8&times;8 Signal Correlation Matrix</h2>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <div class="inline-flex items-center p-0.5 rounded-lg gap-0.5" style="background: var(--sidebar); border: 1px solid var(--card-border);">
+            <button type="button" class="control-btn border-0 active" id="tab-btn-corr">8&times;8 Correlation Matrix</button>
+            <button type="button" class="control-btn border-0" id="tab-btn-monthly">Monthly Returns Heatmap</button>
+          </div>
+          <select id="main-monthly-select" class="hidden text-xs font-semibold rounded-lg px-2.5 py-1.5 cursor-pointer" style="background: var(--secondary); border: 1px solid var(--border); color: var(--foreground);"></select>
+        </div>
+      </div>
+
+      <!-- Tab A: 8x8 Correlation Matrix -->
+      <div id="tab-panel-corr" class="relative">
+        <p class="text-xs mb-3" style="color: var(--muted-foreground);">Pairwise correlation of daily active strategy returns across the 8 orthogonal signals. Low/negative off-diagonal values drive Composite TAA drawdown reduction.</p>
+        <div id="corr-heatmap-wrap" class="overflow-x-auto relative"></div>
+        <div id="corr-tooltip" class="chart-tooltip"></div>
+      </div>
+
+      <!-- Tab B: Monthly Returns Heatmap -->
+      <div id="tab-panel-monthly" class="hidden">
+        <div id="main-monthly-heatmap-wrap" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 6: AUTOMATION SCHEDULE & ALERT HISTORY ==================== -->
+    <section class="space-y-4">
+      <!-- Two Automated Delivery Schedule Cards -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="surface-card p-4 sm:p-5 flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background: color-mix(in srgb, var(--primary) 14%, transparent); border: 1px solid color-mix(in srgb, var(--primary) 40%, transparent);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="4" width="18" height="18" rx="2"></rect>
+              <line x1="16" y1="2" x2="16" y2="6"></line>
+              <line x1="8" y1="2" x2="8" y2="6"></line>
+              <line x1="3" y1="10" x2="21" y2="10"></line>
+            </svg>
+          </div>
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-semibold" style="color: var(--foreground);">Weekly Dashboard Digest</h3>
+              <span class="badge-action badge-gold">SCHEDULED</span>
+            </div>
+            <p class="text-xs font-mono-num" style="color: var(--foreground);">Every Monday 07:30 AM HKT <span style="color: var(--muted-foreground);">(cron: 30 23 * * 0 UTC)</span></p>
+            <p class="text-xs" style="color: var(--muted-foreground);">Delivers full 8-signal scorecard, Composite TAA gauge, weekly changes, and attached interactive HTML dashboard to <span id="sched-recipient-1" class="font-mono-num" style="color: var(--foreground);"></span>.</p>
+          </div>
+        </div>
+
+        <div class="surface-card p-4 sm:p-5 flex items-start gap-3.5">
+          <div class="w-10 h-10 rounded-lg flex items-center justify-center shrink-0" style="background: color-mix(in srgb, var(--warning) 14%, transparent); border: 1px solid color-mix(in srgb, var(--warning) 40%, transparent);">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--warning)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
+              <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
+            </svg>
+          </div>
+          <div class="space-y-1 min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h3 class="text-sm font-semibold" style="color: var(--foreground);">Daily Dashboard Refresh &amp; Signal Alerts</h3>
+              <span class="badge-action badge-exit">DAILY 06:00 HKT</span>
+            </div>
+            <p class="text-xs font-mono-num" style="color: var(--foreground);">Daily 06:00 AM HKT <span style="color: var(--muted-foreground);">(cron: 0 22 * * * UTC)</span></p>
+            <p class="text-xs" style="color: var(--muted-foreground);">Refreshes market data, backtests, and dashboard HTML daily at 06:00 AM HKT, and dispatches deduplicated <span class="font-mono-num">BUY / SELL / EXIT</span> alerts only when a signal transitions.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chronological Signal Transition & Dispatched Alert History -->
+      <div class="surface-card overflow-hidden">
+        <div class="p-4 sm:p-5 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style="border-color: var(--card-border);">
+          <div>
+            <div class="eyebrow">Signal Transition Feed</div>
+            <h2 class="font-editorial text-lg font-bold mt-0.5" style="color: var(--foreground);">Recent Signal Transitions &amp; Alert History</h2>
+          </div>
+          <div class="inline-flex items-center p-0.5 rounded-lg gap-0.5" style="background: var(--sidebar); border: 1px solid var(--card-border);">
+            <button type="button" class="control-btn border-0 active" id="alert-tab-events">Signal Events (<span id="alert-events-count">0</span>)</button>
+            <button type="button" class="control-btn border-0" id="alert-tab-dispatched">Dispatched Alerts (<span id="alert-dispatched-count">0</span>)</button>
+          </div>
+        </div>
+
+        <div id="alert-events-panel" class="overflow-x-auto">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="text-left">Date</th>
+                <th class="text-left">Signal &amp; Pillar</th>
+                <th class="text-center">Action</th>
+                <th class="text-center">New Stance</th>
+                <th class="text-right">GLD Price</th>
+                <th class="text-right">Indicator Value</th>
+              </tr>
+            </thead>
+            <tbody id="recent-events-tbody"></tbody>
+          </table>
+        </div>
+
+        <div id="alert-dispatched-panel" class="hidden overflow-x-auto p-4 sm:p-5"></div>
+      </div>
+    </section>
+
+    <!-- ==================== METHODOLOGY & DATA QUALITY FOOTER ==================== -->
+    <footer class="surface-card p-4 sm:p-5 space-y-3">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div>
+          <div class="eyebrow">Audit Trail &amp; Backtest Governance</div>
+          <p id="dq-summary-line" class="text-xs mt-1 font-mono-num" style="color: var(--muted-foreground);"></p>
+        </div>
+        <button type="button" id="dq-toggle-btn" class="control-btn self-start sm:self-auto">Show Per-Ticker Coverage</button>
+      </div>
+      <div id="dq-detail-panel" class="hidden overflow-x-auto pt-2 border-t" style="border-color: var(--card-border);"></div>
+      <p class="text-xs pt-2 border-t" style="border-color: var(--card-border); color: var(--muted-foreground);">
+        Signals execute strictly causally on the next trading bar (T+1) with 5 bps one-way transaction cost applied on weight changes and a 252-day warm-up exclusion window. Past simulated backtest performance is not indicative of future results.
+      </p>
+    </footer>
+  </div>
+
+  <!-- ==================== VIEW 5: PER-INDICATOR DRILLDOWN MODAL ==================== -->
+  <div id="drilldown-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-panel" onclick="event.stopPropagation()">
+      <!-- Sticky Modal Header -->
+      <div class="p-4 sm:px-6 sm:py-4 border-b flex flex-wrap items-center justify-between gap-3" style="background: var(--sidebar); border-color: var(--card-border);">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="min-w-0">
+            <div class="flex flex-wrap items-center gap-2">
+              <h2 id="modal-title" class="font-editorial text-lg sm:text-xl font-bold truncate" style="color: var(--foreground);">Signal Drilldown</h2>
+              <span id="modal-pillar-pill"></span>
+              <span id="modal-mandate-tag"></span>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 mt-1" id="modal-live-badges"></div>
+          </div>
+        </div>
+        <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="modal-prev-btn" class="control-btn" title="Previous Signal">&larr; Prev</button>
+          <button type="button" id="modal-next-btn" class="control-btn" title="Next Signal">Next &rarr;</button>
+          <button type="button" id="modal-close-btn" class="control-btn" aria-label="Close Drilldown">&times; Close</button>
+        </div>
+      </div>
+
+      <!-- Scrollable Modal Body -->
+      <div class="modal-body space-y-5" id="modal-scroll-body">
+        <!-- Rule Formula & Description Card -->
+        <div class="surface-elevated p-4 space-y-2">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <p id="modal-description" class="text-xs sm:text-[13px]" style="color: var(--foreground);"></p>
+            <div class="shrink-0 px-3 py-1.5 rounded-md font-mono-num text-xs" style="background: var(--card); border: 1px solid var(--card-border);">
+              <span style="color: var(--muted-foreground);" id="modal-ind-label">Indicator</span>:
+              <strong id="modal-ind-value" style="color: var(--primary);">—</strong>
+            </div>
+          </div>
+          <div class="text-xs font-mono-num px-3 py-2 rounded-md overflow-x-auto" style="background: var(--card); border: 1px solid var(--card-border); color: var(--muted-foreground);" id="modal-formula"></div>
+        </div>
+
+        <!-- Synchronized Dual-Panel 5Y Signal & Price Chart -->
+        <div class="surface-card p-4 space-y-3">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div>
+              <div class="eyebrow">5-Year Signal Telemetry</div>
+              <h3 class="text-sm font-semibold mt-0.5" style="color: var(--foreground);">GLD Price Regime, Event Markers &amp; Underlying Indicator</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="inline-flex items-center gap-3 text-xs font-mono-num mr-1" style="color: var(--muted-foreground);">
+                <span><span style="color: var(--success);">&#9650;</span> BUY</span>
+                <span><span style="color: var(--error);">&#9660;</span> SELL</span>
+                <span><span style="color: var(--warning);">&#9670;</span> EXIT</span>
+              </div>
+              <div class="inline-flex items-center p-0.5 rounded-lg gap-0.5" style="background: var(--sidebar); border: 1px solid var(--card-border);" id="modal-tf-group">
+                <button type="button" class="control-btn border-0" data-mtf="1Y">1Y</button>
+                <button type="button" class="control-btn border-0" data-mtf="3Y">3Y</button>
+                <button type="button" class="control-btn border-0 active" data-mtf="5Y">5Y</button>
+              </div>
+            </div>
+          </div>
+
+          <div id="modal-chart-legend" class="flex flex-wrap items-center gap-3 text-xs font-mono-num" style="color: var(--muted-foreground);"></div>
+
+          <div id="modal-charts-wrap" class="relative space-y-2">
+            <div class="w-full h-[220px] sm:h-[250px] relative">
+              <canvas id="modal-price-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+            </div>
+            <div class="pt-1 border-t" style="border-color: var(--card-border);">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span id="modal-lower-title" class="font-semibold" style="color: var(--muted-foreground);">Indicator</span>
+                <span id="modal-threshold-legend" class="font-mono-num" style="color: var(--muted-foreground);"></span>
+              </div>
+              <div class="w-full h-[145px] sm:h-[165px] relative">
+                <canvas id="modal-ind-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+              </div>
+            </div>
+            <div id="modal-tooltip" class="chart-tooltip"></div>
+          </div>
+        </div>
+
+        <!-- 16-Metric Backtest Scorecard -->
+        <div class="space-y-2">
+          <div class="eyebrow">Full 16-Metric Backtest Scorecard</div>
+          <div id="modal-scorecard-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
+        </div>
+
+        <!-- Monthly Returns Heatmap -->
+        <div class="space-y-2">
+          <div class="eyebrow">Monthly &amp; Annual Returns (%)</div>
+          <div id="modal-monthly-wrap" class="overflow-x-auto surface-card p-3"></div>
+        </div>
+
+        <!-- Recent Trade Log Table -->
+        <div class="space-y-2">
+          <div class="flex items-center justify-between">
+            <div class="eyebrow">Recent Trade Log (Open + Last 15 Completed)</div>
+            <span id="modal-trades-summary" class="text-xs font-mono-num" style="color: var(--muted-foreground);"></span>
+          </div>
+          <div class="surface-card overflow-hidden">
+            <div class="overflow-x-auto">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th class="text-left">Entry Date</th>
+                    <th class="text-left">Exit Date</th>
+                    <th class="text-center">Side</th>
+                    <th class="text-right">Entry $</th>
+                    <th class="text-right">Exit / Cur $</th>
+                    <th class="text-right">Net Ret %</th>
+                    <th class="text-right">Hold Days</th>
+                    <th class="text-center">Status</th>
+                  </tr>
+                </thead>
+                <tbody id="modal-trades-tbody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DATA PAYLOAD INJECTION ==================== -->
+  <script>
+    window.DASHBOARD_DATA = __DASHBOARD_DATA_JSON__;
+  </script>
+
+  <!-- ==================== APPLICATION SCRIPT (100% SELF-CONTAINED) ==================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. KIVA'S THEME BOOTSTRAP (Obsidian Vault / Alabaster Ledger + Host)
+         ===================================================================== */
+      const BULLION_THEMES = {
+        dark: {
+          "--background": "#0B0E14",
+          "--content": "#0F131B",
+          "--card": "#131822",
+          "--sidebar": "#1A2130",
+          "--card-border": "#222A38",
+          "--border": "#2D3748",
+          "--foreground": "#F1F5F9",
+          "--muted-foreground": "#94A3B8",
+          "--primary": "#E0B84C",
+          "--primary-foreground": "#0B0E14",
+          "--secondary": "#1A2130",
+          "--accent": "#242E42",
+          "--link": "#E0B84C",
+          "--success": "#22C55E",
+          "--warning": "#F59E0B",
+          "--error": "#EF4444",
+          "--chart-1": "#E0B84C",
+          "--chart-2": "#94A3B8",
+          "--chart-3": "#38BDF8",
+          "--chart-4": "#A78BFA",
+          "--chart-5": "#F59E0B",
+          "--chart-6": "#2DD4BF"
+        },
+        light: {
+          "--background": "#F8F7F4",
+          "--content": "#F8F7F4",
+          "--card": "#FFFFFF",
+          "--sidebar": "#F1EFE9",
+          "--card-border": "#E5E2DA",
+          "--border": "#D6D1C4",
+          "--foreground": "#111827",
+          "--muted-foreground": "#64748B",
+          "--primary": "#A67C00",
+          "--primary-foreground": "#FFFFFF",
+          "--secondary": "#F1EFE9",
+          "--accent": "#EAE6DC",
+          "--link": "#A67C00",
+          "--success": "#15803D",
+          "--warning": "#D97706",
+          "--error": "#DC2626",
+          "--chart-1": "#A67C00",
+          "--chart-2": "#64748B",
+          "--chart-3": "#0284C7",
+          "--chart-4": "#7C3AED",
+          "--chart-5": "#D97706",
+          "--chart-6": "#0D9488"
+        }
+      };
+
+      const rgbaCache = new Map();
+
+      function applyThemeTokens(mode) {
+        const palette = BULLION_THEMES[mode] || BULLION_THEMES.dark;
+        const root = document.documentElement;
+        for (const [k, v] of Object.entries(palette)) {
+          root.style.setProperty(k, v);
+        }
+        root.dataset.theme = mode;
+        rgbaCache.clear();
+        try { localStorage.setItem("gold_taa_theme", mode); } catch (_) {}
+        updateThemeToggleUI();
+        window.dispatchEvent(new CustomEvent("bullion-theme-change", { detail: { mode } }));
+      }
+
+      function detectHostLuminance(bgStr) {
+        if (!bgStr) return "dark";
+        const rgb = resolveCssColorToRgb(bgStr);
+        if (rgb) {
+          const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+          return lum > 0.55 ? "light" : "dark";
+        }
+        return /^#?[e-fE-F]/.test(bgStr) || bgStr.includes("255") || bgStr.includes("248") ? "light" : "dark";
+      }
+
+      function initBullionTheme() {
+        const root = document.documentElement;
+        const hostBg = getComputedStyle(root).getPropertyValue("--background").trim();
+        if (hostBg) {
+          root.dataset.hostInjected = "true";
+          root.dataset.theme = detectHostLuminance(hostBg);
+          updateThemeToggleUI();
+          return;
+        }
+        let saved = null;
+        try { saved = localStorage.getItem("gold_taa_theme"); } catch (_) {}
+        applyThemeTokens(saved === "light" ? "light" : "dark");
+      }
+
+      window.toggleBullionTheme = function toggleBullionTheme() {
+        const current = document.documentElement.dataset.theme || "dark";
+        applyThemeTokens(current === "dark" ? "light" : "dark");
+      };
+
+      function cssVar(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      /* Robust CSS color -> RGB converter (supports hex, rgb, hsl, oklch, etc. from Antigravity host) */
+      let probeCtx = null;
+      function resolveCssColorToRgb(colorStr) {
+        if (!colorStr) return null;
+        const key = "rgb:" + colorStr;
+        if (rgbaCache.has(key)) return rgbaCache.get(key);
+        try {
+          if (!probeCtx) {
+            const c = document.createElement("canvas");
+            c.width = 1;
+            c.height = 1;
+            probeCtx = c.getContext("2d", { willReadFrequently: true });
+          }
+          probeCtx.clearRect(0, 0, 1, 1);
+          probeCtx.fillStyle = "#000000";
+          probeCtx.fillStyle = colorStr;
+          probeCtx.fillRect(0, 0, 1, 1);
+          const d = probeCtx.getImageData(0, 0, 1, 1).data;
+          const res = [d[0], d[1], d[2]];
+          rgbaCache.set(key, res);
+          return res;
+        } catch (_) {
+          return null;
+        }
+      }
+
+      function cssAlpha(varName, alpha) {
+        const raw = cssVar(varName) || "#94A3B8";
+        const rgb = resolveCssColorToRgb(raw);
+        if (!rgb) return raw;
+        return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, ${alpha})`;
+      }
+
+      function updateThemeToggleUI() {
+        const mode = document.documentElement.dataset.theme || "dark";
+        const iconEl = document.getElementById("theme-toggle-icon");
+        const labelEl = document.getElementById("theme-toggle-label");
+        if (!iconEl || !labelEl) return;
+        if (mode === "dark") {
+          iconEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+          labelEl.textContent = "Light";
+        } else {
+          iconEl.innerHTML = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+          labelEl.textContent = "Dark";
+        }
+      }
+
+      initBullionTheme();
+
+      /* =====================================================================
+         2. CONSTANTS, DATA ACCESS & FORMATTING HELPERS
+         ===================================================================== */
+      const DATA = window.DASHBOARD_DATA || {};
+      const SIGNALS = Array.isArray(DATA.signals) ? DATA.signals : [];
+      const SIGNAL_MAP = Object.fromEntries(SIGNALS.map(s => [s.id, s]));
+      const COMPOSITE = DATA.composite || {};
+      const BENCHMARK = DATA.benchmark || {};
+      const META = DATA.meta || {};
+      const SNAP = DATA.market_snapshot || {};
+      const DATES = Array.isArray(DATA.dates) ? DATA.dates : [];
+      const LATEST_ALERTS = DATA.latest_alerts || {};
+      const ALERT_HISTORY = Array.isArray(DATA.alert_history) ? DATA.alert_history : [];
+
+      const PILLAR_META = {
+        "Trend & Momentum": { token: "--chart-3", short: "Trend" },
+        "Mean-Reversion": { token: "--chart-4", short: "Mean-Rev" },
+        "Macro / Cross-Asset": { token: "--chart-5", short: "Macro" },
+        "Relative Strength & Risk": { token: "--chart-6", short: "Rel. Strength" }
+      };
+
+      const SHORT_SIGNAL_NAMES = {
+        TREND_MA_CROSS: "MA 50/200",
+        TSMOM_BREAKOUT: "Donchian 6M",
+        RSI_REGIME: "RSI(14)",
+        ZSCORE_BBANDS: "Z-Score 20D",
+        USD_INVERSE: "DXY Trend",
+        REAL_YIELD_PROXY: "Real Yield",
+        GOLD_SPX_RS: "GLD/SPY RS",
+        SAFE_HAVEN_STRESS: "VIX/GSR"
+      };
+
+      /* Distinct line dashes for second signal in each pillar when overlaid on Equity Curve */
+      const SIGNAL_DASH_MAP = {
+        TREND_MA_CROSS: [],
+        TSMOM_BREAKOUT: [6, 3],
+        RSI_REGIME: [],
+        ZSCORE_BBANDS: [6, 3],
+        USD_INVERSE: [],
+        REAL_YIELD_PROXY: [6, 3],
+        GOLD_SPX_RS: [],
+        SAFE_HAVEN_STRESS: [6, 3]
+      };
+
+      function escHtml(v) {
+        return String(v == null ? "" : v)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function fmtNum(v, decimals = 2, signed = false) {
+        if (v == null || !isFinite(Number(v))) return "—";
+        const n = Number(v);
+        const sign = signed && n > 0 ? "+" : "";
+        return sign + n.toFixed(decimals);
+      }
+
+      function fmtPct(v, decimals = 2, signed = true) {
+        if (v == null || !isFinite(Number(v))) return "—";
+        const n = Number(v);
+        const sign = signed && n > 0 ? "+" : "";
+        return sign + n.toFixed(decimals) + "%";
+      }
+
+      function fmtPrice(v, decimals = 2) {
+        if (v == null || !isFinite(Number(v))) return "—";
+        return "$" + Number(v).toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+      }
+
+      function fmtCurrency(v) {
+        if (v == null || !isFinite(Number(v))) return "—";
+        return "$" + Math.round(Number(v)).toLocaleString("en-US");
+      }
+
+      function fmtIndicator(val, unit) {
+        if (val == null || !isFinite(Number(val))) return "—";
+        const n = Number(val);
+        if (unit === "pct_ratio") {
+          const pct = n * 100;
+          return (pct > 0 ? "+" : "") + pct.toFixed(2) + "%";
+        }
+        if (unit === "zscore") {
+          return (n > 0 ? "+" : "") + n.toFixed(2) + "\u03C3";
+        }
+        if (unit === "index_0_100") {
+          return n.toFixed(1);
+        }
+        return n.toFixed(2);
+      }
+
+      function fmtIndicatorCompact(val, unit) {
+        if (val == null || !isFinite(Number(val))) return "—";
+        const n = Number(val);
+        if (unit === "pct_ratio") return (n * 100 > 0 ? "+" : "") + (n * 100).toFixed(1) + "%";
+        if (unit === "zscore") return (n > 0 ? "+" : "") + n.toFixed(1) + "\u03C3";
+        if (unit === "index_0_100") return n.toFixed(0);
+        return n.toFixed(1);
+      }
+
+      function pillarToken(pillar) {
+        return (PILLAR_META[pillar] && PILLAR_META[pillar].token) || "--chart-3";
+      }
+
+      function renderPillarPill(pillar, compact = false) {
+        const meta = PILLAR_META[pillar] || { token: "--chart-3", short: pillar || "TAA" };
+        const label = compact ? meta.short : pillar;
+        return `<span class="pillar-pill" style="background: color-mix(in srgb, var(${meta.token}) 14%, transparent); border: 1px solid color-mix(in srgb, var(${meta.token}) 34%, transparent); color: var(${meta.token});">${escHtml(label)}</span>`;
+      }
+
+      function renderActionBadge(action) {
+        const a = String(action || "HOLD").toUpperCase();
+        if (a === "BUY") return `<span class="badge-action badge-buy">&#9650; BUY</span>`;
+        if (a === "SELL") return `<span class="badge-action badge-sell">&#9660; SELL</span>`;
+        if (a === "EXIT") return `<span class="badge-action badge-exit">&#9670; EXIT</span>`;
+        return `<span class="badge-action badge-hold">HOLD</span>`;
+      }
+
+      function renderStanceChip(stance) {
+        const s = String(stance || "FLAT").toUpperCase();
+        if (s === "LONG") {
+          return `<span class="stance-chip" style="color: var(--success);"><span class="stance-dot" style="background: var(--success);"></span>LONG</span>`;
+        }
+        if (s === "SHORT") {
+          return `<span class="stance-chip" style="color: var(--error);"><span class="stance-dot" style="background: var(--error);"></span>SHORT</span>`;
+        }
+        return `<span class="stance-chip" style="color: var(--muted-foreground);"><span class="stance-dot" style="border: 1.5px solid var(--muted-foreground); background: transparent;"></span>FLAT</span>`;
+      }
+
+      function renderMandateTag(mandate) {
+        const m = String(mandate || "L/F");
+        const cls = m === "L/S" ? "mandate-ls" : "mandate-lf";
+        return `<span class="mandate-tag ${cls}">${escHtml(m)}</span>`;
+      }
+
+      function signColor(v) {
+        if (v == null || !isFinite(Number(v))) return "var(--muted-foreground)";
+        const n = Number(v);
+        if (n > 0) return "var(--success)";
+        if (n < 0) return "var(--error)";
+        return "var(--muted-foreground)";
+      }
+
+      function setupHiDpiCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const w = Math.max(10, Math.round(rect.width));
+        const h = Math.max(10, Math.round(rect.height));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function clampTooltipPos(tooltip, containerEl, px, py) {
+        const cw = containerEl.clientWidth;
+        const ch = containerEl.clientHeight;
+        const tw = tooltip.offsetWidth || 220;
+        const th = tooltip.offsetHeight || 120;
+        let left = px + 14;
+        if (left + tw > cw - 8) left = px - tw - 14;
+        if (left < 8) left = 8;
+        let top = py - 12;
+        if (top + th > ch - 8) top = ch - th - 8;
+        if (top < 8) top = 8;
+        tooltip.style.left = left + "px";
+        tooltip.style.top = top + "px";
+      }
+
+      /* =====================================================================
+         3. VIEW 1: EXECUTIVE COMPOSITE HEADER, TICKERS, GAUGE & KPIs
+         ===================================================================== */
+      function renderHeaderAndMarketStrip() {
+        document.getElementById("hdr-dates").textContent =
+          `Eval ${META.eval_start_date || "—"} \u2192 ${META.eval_end_date || "—"} (${(META.eval_bars || 0).toLocaleString()} trading days)`;
+        document.getElementById("hdr-asof").textContent = META.as_of_date || "—";
+        document.getElementById("hdr-hkt").textContent = META.generated_at_hkt || "";
+
+        // Alert status pill
+        const activeActions = Array.isArray(LATEST_ALERTS.active_actions) ? LATEST_ALERTS.active_actions : [];
+        const anyToday = Boolean(LATEST_ALERTS.any_action_today) && activeActions.length > 0;
+        const dotEl = document.getElementById("hdr-alert-dot");
+        const txtEl = document.getElementById("hdr-alert-text");
+        const pillBtn = document.getElementById("hdr-alert-pill");
+
+        if (anyToday) {
+          dotEl.style.backgroundColor = "var(--warning)";
+          dotEl.classList.add("pulse-dot");
+          pillBtn.style.borderColor = "color-mix(in srgb, var(--warning) 55%, transparent)";
+          pillBtn.style.backgroundColor = "color-mix(in srgb, var(--warning) 12%, transparent)";
+          txtEl.textContent = `${activeActions.length} Active Signal${activeActions.length > 1 ? "s" : ""} Today`;
+          pillBtn.onclick = () => openDrilldown(activeActions[0].id);
+        } else {
+          dotEl.style.backgroundColor = "var(--success)";
+          dotEl.classList.remove("pulse-dot");
+          txtEl.textContent = "All Signals HOLD Today";
+          pillBtn.onclick = () => document.getElementById("alert-events-panel").scrollIntoView({ behavior: "smooth", block: "center" });
+        }
+
+        // 6-card Market Ticker Strip
+        const tickers = [
+          {
+            label: "GLD (SPDR Gold)",
+            value: fmtPrice(SNAP.gld_close),
+            sub1: `1D ${fmtPct(SNAP.gld_1d_pct)}`,
+            sub1Color: signColor(SNAP.gld_1d_pct),
+            sub2: `YTD ${fmtPct(SNAP.gld_ytd_pct)}`,
+            sub2Color: signColor(SNAP.gld_ytd_pct)
+          },
+          {
+            label: "GC=F (COMEX $/oz)",
+            value: fmtPrice(SNAP.gc_f_close),
+            sub1: `1D ${fmtPct(SNAP.gc_f_1d_pct)}`,
+            sub1Color: signColor(SNAP.gc_f_1d_pct),
+            sub2: `5D GLD ${fmtPct(SNAP.gld_5d_pct)}`,
+            sub2Color: signColor(SNAP.gld_5d_pct)
+          },
+          {
+            label: "DXY (US Dollar)",
+            value: fmtNum(SNAP.dxy_close, 2),
+            sub1: `1D ${fmtPct(SNAP.dxy_1d_pct)}`,
+            sub1Color: signColor(SNAP.dxy_1d_pct),
+            sub2: "Inverse driver",
+            sub2Color: "var(--muted-foreground)"
+          },
+          {
+            label: "US10Y (^TNX)",
+            value: fmtNum(SNAP.tnx_close, 3) + "%",
+            sub1: `1D ${fmtNum(SNAP.tnx_1d_chg_bps, 1, true)} bps`,
+            sub1Color: signColor(SNAP.tnx_1d_chg_bps),
+            sub2: `TIP/IEF ${fmtNum(SNAP.tip_ief_close, 4)}`,
+            sub2Color: "var(--muted-foreground)"
+          },
+          {
+            label: "CBOE VIX",
+            value: fmtNum(SNAP.vix_close, 2),
+            sub1: `1D ${fmtNum(SNAP.vix_1d_chg, 2, true)} pts`,
+            sub1Color: signColor(SNAP.vix_1d_chg),
+            sub2: SNAP.vix_close >= 22 ? "Elevated Stress" : SNAP.vix_close >= 18 ? "Watch Zone" : "Calm Regime",
+            sub2Color: SNAP.vix_close >= 22 ? "var(--warning)" : "var(--muted-foreground)"
+          },
+          {
+            label: "Gold / Silver Ratio",
+            value: fmtNum(SNAP.gsr_close, 2) + "x",
+            sub1: `GLD/SPY ${fmtNum(SNAP.gld_spy_close, 4)}`,
+            sub1Color: "var(--muted-foreground)",
+            sub2: `1M GLD ${fmtPct(SNAP.gld_1m_pct)}`,
+            sub2Color: signColor(SNAP.gld_1m_pct)
+          }
+        ];
+
+        const stripEl = document.getElementById("market-ticker-strip");
+        stripEl.innerHTML = tickers.map(t => `
+          <div class="surface-sub px-3 py-2.5">
+            <div class="text-xs font-semibold truncate" style="color: var(--muted-foreground);">${escHtml(t.label)}</div>
+            <div class="font-mono-num text-base sm:text-lg font-bold mt-0.5" style="color: var(--foreground);">${escHtml(t.value)}</div>
+            <div class="flex items-center justify-between gap-1 text-xs font-mono-num mt-1">
+              <span style="color: ${t.sub1Color}; font-weight: 600;">${escHtml(t.sub1)}</span>
+              <span style="color: ${t.sub2Color};" class="truncate">${escHtml(t.sub2)}</span>
+            </div>
+          </div>
+        `).join("");
+
+        // Active Alert Callout Banner
+        const bannerEl = document.getElementById("active-alert-banner");
+        if (anyToday) {
+          bannerEl.classList.remove("hidden");
+          bannerEl.innerHTML = `
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+              <div class="space-y-1.5">
+                <div class="flex items-center gap-2">
+                  <span class="w-2.5 h-2.5 rounded-full pulse-dot" style="background: var(--warning);"></span>
+                  <span class="eyebrow" style="color: var(--warning);">Active Signal Alert &middot; ${escHtml(LATEST_ALERTS.as_of_date || META.as_of_date)}</span>
+                </div>
+                <div class="flex flex-wrap items-center gap-2.5">
+                  ${activeActions.map(act => {
+                    const sig = SIGNAL_MAP[act.id] || {};
+                    const indFmt = fmtIndicator(act.indicator, sig.indicator_unit);
+                    return `
+                      <button type="button" data-open-signal="${escHtml(act.id)}" class="text-left inline-flex flex-wrap items-center gap-2 px-3 py-2 rounded-lg cursor-pointer transition-colors" style="background: var(--card); border: 1px solid color-mix(in srgb, var(--warning) 45%, transparent);">
+                        ${renderActionBadge(act.action)}
+                        <strong class="text-sm" style="color: var(--foreground);">${escHtml(act.id)}</strong>
+                        <span class="text-xs" style="color: var(--muted-foreground);">(${escHtml(act.name)})</span>
+                        <span class="text-xs font-mono-num" style="color: var(--muted-foreground);">&rarr;</span>
+                        ${renderStanceChip(act.stance_label)}
+                        <span class="text-xs font-mono-num" style="color: var(--muted-foreground);">Indicator: <strong style="color: var(--foreground);">${escHtml(indFmt)}</strong></span>
+                      </button>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+              <button type="button" data-open-signal="${escHtml(activeActions[0].id)}" class="control-btn active self-start md:self-center shrink-0">
+                Inspect Signal Drilldown &rarr;
+              </button>
+            </div>
+          `;
+          bannerEl.querySelectorAll("[data-open-signal]").forEach(btn => {
+            btn.addEventListener("click", () => openDrilldown(btn.getAttribute("data-open-signal")));
+          });
+        } else {
+          bannerEl.classList.add("hidden");
+        }
+      }
+
+      function renderCompositeGaugeSVG() {
+        const score = Number(COMPOSITE.score || 0);
+        const clamped = Math.max(-1, Math.min(1, score));
+
+        // SVG geometry: semicircle from 180 deg (left, -1.0) to 0 deg (right, +1.0)
+        const cx = 165, cy = 152, r = 114, strokeW = 20;
+        const valToAngle = v => Math.PI * (1 - (v + 1) / 2); // -1 => PI (left), +1 => 0 (right)
+        const polar = (rad, radius) => [cx + radius * Math.cos(rad), cy - radius * Math.sin(rad)];
+        const arcPath = (v1, v2) => {
+          const a1 = valToAngle(v1);
+          const a2 = valToAngle(v2);
+          const [x1, y1] = polar(a1, r);
+          const [x2, y2] = polar(a2, r);
+          return `M ${x1.toFixed(2)} ${y1.toFixed(2)} A ${r} ${r} 0 0 1 ${x2.toFixed(2)} ${y2.toFixed(2)}`;
+        };
+
+        const segments = [
+          { from: -1.0, to: -0.375, color: "var(--error)", opacity: 0.9 },
+          { from: -0.375, to: -0.125, color: "var(--error)", opacity: 0.45 },
+          { from: -0.125, to: 0.125, color: "var(--muted-foreground)", opacity: 0.38 },
+          { from: 0.125, to: 0.375, color: "var(--success)", opacity: 0.48 },
+          { from: 0.375, to: 1.0, color: "var(--success)", opacity: 0.9 }
+        ];
+
+        const needleAngle = valToAngle(clamped);
+        const [nx, ny] = polar(needleAngle, r - 12);
+        const [bx1, by1] = polar(needleAngle + Math.PI / 2, 5.5);
+        const [bx2, by2] = polar(needleAngle - Math.PI / 2, 5.5);
+        const [tx, ty] = polar(needleAngle, r + 6);
+
+        // Tick labels at -1.0, -0.5, 0.0, +0.5, +1.0
+        const ticks = [-1.0, -0.5, 0.0, 0.5, 1.0].map(v => {
+          const a = valToAngle(v);
+          const [x1, y1] = polar(a, r + 13);
+          const [x2, y2] = polar(a, r + 18);
+          const [lx, ly] = polar(a, r + 31);
+          const lbl = v > 0 ? `+${v.toFixed(1)}` : v.toFixed(1);
+          return `
+            <line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--border)" stroke-width="1.5" />
+            <text x="${lx.toFixed(1)}" y="${(ly + 4).toFixed(1)}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">${lbl}</text>
+          `;
+        }).join("");
+
+        const svg = `
+          <svg viewBox="0 0 330 185" class="w-full h-auto overflow-visible" role="img" aria-label="Composite TAA Score Gauge at ${fmtNum(score, 3, true)}">
+            <!-- Base track -->
+            <path d="${arcPath(-1, 1)}" fill="none" stroke="var(--sidebar)" stroke-width="${strokeW + 4}" stroke-linecap="butt" />
+            <!-- 5 Tier Arcs -->
+            ${segments.map(s => `<path d="${arcPath(s.from, s.to)}" fill="none" stroke="${s.color}" stroke-opacity="${s.opacity}" stroke-width="${strokeW}" stroke-linecap="butt" />`).join("")}
+            <!-- Tier boundary separators -->
+            ${[-0.375, -0.125, 0.125, 0.375].map(v => {
+              const a = valToAngle(v);
+              const [x1, y1] = polar(a, r - strokeW / 2 - 1);
+              const [x2, y2] = polar(a, r + strokeW / 2 + 1);
+              return `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="var(--card)" stroke-width="2.5" />`;
+            }).join("")}
+            ${ticks}
+            <!-- Burnished Gold Needle -->
+            <polygon points="${bx1.toFixed(1)},${by1.toFixed(1)} ${nx.toFixed(1)},${ny.toFixed(1)} ${bx2.toFixed(1)},${by2.toFixed(1)}" fill="var(--primary)" />
+            <circle cx="${tx.toFixed(1)}" cy="${ty.toFixed(1)}" r="4" fill="var(--primary)" stroke="var(--card)" stroke-width="1.5" />
+            <circle cx="${cx}" cy="${cy}" r="9" fill="var(--primary)" stroke="var(--card)" stroke-width="2.5" />
+            <!-- Score Digital Readout -->
+            <text x="${cx}" y="${cy - 34}" text-anchor="middle" fill="var(--foreground)" font-size="28" font-weight="700" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">${fmtNum(score, 3, true)}</text>
+            <text x="${cx}" y="${cy - 17}" text-anchor="middle" fill="var(--muted-foreground)" font-size="12" font-weight="600" letter-spacing="0.06em">COMPOSITE SCORE</text>
+          </svg>
+        `;
+        document.getElementById("composite-gauge-wrap").innerHTML = svg;
+      }
+
+      function renderCompositeAndKPIs() {
+        renderCompositeGaugeSVG();
+
+        document.getElementById("composite-badges").innerHTML =
+          `${renderStanceChip(COMPOSITE.stance_label)} ${renderActionBadge(COMPOSITE.action)}`;
+
+        const tierEl = document.getElementById("composite-tier-pill");
+        const wPct = Math.round(Number(COMPOSITE.weight || 0) * 100);
+        tierEl.textContent = COMPOSITE.tier || "Neutral";
+        tierEl.className = "badge-action " + (wPct > 0 ? "badge-buy" : wPct < 0 ? "badge-sell" : "badge-hold");
+
+        document.getElementById("composite-weight-pill").innerHTML =
+          `Target Weight: <strong style="color: var(--primary);">${wPct > 0 ? "+" : ""}${wPct}%</strong>`;
+
+        // Breadth bar
+        const bull = Number(COMPOSITE.bullish_count || 0);
+        const neut = Number(COMPOSITE.neutral_count || 0);
+        const bear = Number(COMPOSITE.bearish_count || 0);
+        const total = Math.max(1, bull + neut + bear);
+        document.getElementById("composite-breadth-text").innerHTML =
+          `<span style="color: var(--success);">${bull}L</span> / <span style="color: var(--muted-foreground);">${neut}F</span> / <span style="color: var(--error);">${bear}S</span>`;
+        document.getElementById("composite-breadth-bar").innerHTML = `
+          <div style="width: ${(bull / total) * 100}%; background: var(--success);" title="${bull} Long"></div>
+          <div style="width: ${(neut / total) * 100}%; background: var(--muted-foreground); opacity: 0.45;" title="${neut} Flat"></div>
+          <div style="width: ${(bear / total) * 100}%; background: var(--error);" title="${bear} Short"></div>
+        `;
+
+        // 4-Pillar breakdown
+        const pb = COMPOSITE.pillar_breakdown || {};
+        const pillarOrder = ["Trend & Momentum", "Mean-Reversion", "Macro / Cross-Asset", "Relative Strength & Risk"];
+        document.getElementById("pillar-breakdown-list").innerHTML = pillarOrder.map(pName => {
+          const item = pb[pName] || { score: 0, bullish: 0, neutral: 0, bearish: 0 };
+          const sc = Number(item.score || 0);
+          const tok = pillarToken(pName);
+          const barWidth = Math.min(50, Math.abs(sc) * 50);
+          const leftPct = sc >= 0 ? 50 : 50 - barWidth;
+          return `
+            <div class="grid grid-cols-12 items-center gap-2 text-xs">
+              <div class="col-span-5 font-semibold truncate" style="color: var(--foreground);">${escHtml(pName)}</div>
+              <div class="col-span-4 relative h-2 rounded-full overflow-hidden" style="background: var(--sidebar);">
+                <div class="absolute top-0 bottom-0 left-1/2 w-px" style="background: var(--border);"></div>
+                <div class="absolute top-0 bottom-0 rounded-full" style="left: ${leftPct}%; width: ${barWidth}%; background: var(${tok});"></div>
+              </div>
+              <div class="col-span-3 text-right font-mono-num font-bold" style="color: ${signColor(sc)};">${fmtNum(sc, 2, true)}</div>
+            </div>
+          `;
+        }).join("");
+
+        // 4-Card KPI Strip
+        const cm = COMPOSITE.metrics || {};
+        const bm = BENCHMARK.metrics || {};
+        const ddReductionPp = Math.abs(Number(bm.max_drawdown_pct || 0)) - Math.abs(Number(cm.max_drawdown_pct || 0));
+        const ddReductionRel = bm.max_drawdown_pct ? (ddReductionPp / Math.abs(bm.max_drawdown_pct)) * 100 : 0;
+
+        const kpis = [
+          {
+            eyebrow: "Composite Trade Hit Rate",
+            hero: fmtPct(cm.hit_rate_pct, 2, false),
+            heroColor: "var(--primary)",
+            badge: `PF ${fmtNum(cm.profit_factor, 2)}`,
+            badgeCls: "badge-gold",
+            sub1: `${cm.winning_trades || 0}W / ${cm.losing_trades || 0}L (${cm.total_completed_trades || 0} trades)`,
+            sub2: `Dir. Acc: ${fmtPct(cm.directional_accuracy_pct, 2, false)} \u00B7 Avg Win ${fmtPct(cm.avg_win_pct)} / Loss ${fmtPct(cm.avg_loss_pct)}`
+          },
+          {
+            eyebrow: "Composite CAGR vs. GLD B&H",
+            hero: fmtPct(cm.cagr_pct, 2, true),
+            heroColor: signColor(cm.cagr_pct),
+            badge: `GLD ${fmtPct(bm.cagr_pct, 2, true)}`,
+            badgeCls: "badge-hold",
+            sub1: `Total Return: ${fmtPct(cm.total_return_pct)} vs. GLD ${fmtPct(bm.total_return_pct)}`,
+            sub2: `Ann. Volatility: ${fmtPct(cm.ann_vol_pct, 2, false)} vs. GLD ${fmtPct(bm.ann_vol_pct, 2, false)} (-${fmtNum((bm.ann_vol_pct || 0) - (cm.ann_vol_pct || 0), 2)} pp)`
+          },
+          {
+            eyebrow: "Composite Sharpe vs. GLD B&H",
+            hero: fmtNum(cm.sharpe_ratio, 2),
+            heroColor: "var(--foreground)",
+            badge: `GLD ${fmtNum(bm.sharpe_ratio, 2)}`,
+            badgeCls: "badge-hold",
+            sub1: `Sortino Ratio: ${fmtNum(cm.sortino_ratio, 2)} vs. GLD ${fmtNum(bm.sortino_ratio, 2)}`,
+            sub2: `Calmar Ratio: ${fmtNum(cm.calmar_ratio, 2)} vs. GLD ${fmtNum(bm.calmar_ratio, 2)} \u00B7 In Mkt ${fmtPct(cm.time_in_market_pct, 1, false)}`
+          },
+          {
+            eyebrow: "Max Drawdown vs. GLD B&H",
+            hero: fmtPct(cm.max_drawdown_pct, 2, false),
+            heroColor: "var(--error)",
+            badge: ddReductionPp > 0 ? `-${fmtNum(ddReductionRel, 0)}% LESS DD` : `GLD ${fmtPct(bm.max_drawdown_pct, 2, false)}`,
+            badgeCls: ddReductionPp > 0 ? "badge-buy" : "badge-hold",
+            sub1: `GLD Buy & Hold Max DD: ${fmtPct(bm.max_drawdown_pct, 2, false)}`,
+            sub2: ddReductionPp > 0
+              ? `Drawdown cushion of +${fmtNum(ddReductionPp, 2)} pp (${fmtNum(ddReductionRel, 1)}% smaller trough)`
+              : `Drawdown delta: ${fmtNum(ddReductionPp, 2)} pp`
+          }
+        ];
+
+        document.getElementById("kpi-strip").innerHTML = kpis.map(k => `
+          <div class="surface-card p-4 sm:p-5 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <span class="eyebrow">${escHtml(k.eyebrow)}</span>
+              <span class="badge-action ${k.badgeCls}">${escHtml(k.badge)}</span>
+            </div>
+            <div class="font-mono-num text-2xl sm:text-[28px] font-bold leading-none" style="color: ${k.heroColor};">${escHtml(k.hero)}</div>
+            <div class="space-y-1 pt-2 border-t text-xs font-mono-num" style="border-color: var(--card-border);">
+              <div style="color: var(--foreground);">${escHtml(k.sub1)}</div>
+              <div style="color: var(--muted-foreground);">${escHtml(k.sub2)}</div>
+            </div>
+          </div>
+        `).join("");
+
+        // Open Trade Telemetry Card for Composite
+        const ot = COMPOSITE.open_trade;
+        const otCard = document.getElementById("composite-open-trade-card");
+        if (ot) {
+          otCard.innerHTML = `
+            <div class="flex flex-wrap items-center gap-2.5 text-xs">
+              <span class="eyebrow" style="color: var(--primary);">Active Composite Position</span>
+              ${renderStanceChip(ot.direction)}
+              <span class="font-mono-num" style="color: var(--muted-foreground);">Since <strong style="color: var(--foreground);">${escHtml(ot.entry_date)}</strong> (${ot.holding_days}d)</span>
+              <span class="font-mono-num" style="color: var(--muted-foreground);">Entry <strong style="color: var(--foreground);">${fmtPrice(ot.entry_price)}</strong> &rarr; <strong style="color: var(--foreground);">${fmtPrice(ot.current_price)}</strong></span>
+              <span class="font-mono-num font-bold" style="color: ${signColor(ot.unrealized_return_pct)};">Unrealized ${fmtPct(ot.unrealized_return_pct)}</span>
+            </div>
+            <button type="button" id="open-composite-modal-btn" class="control-btn active shrink-0">Composite 5Y History &rarr;</button>
+          `;
+        } else {
+          otCard.innerHTML = `
+            <div class="flex items-center gap-2 text-xs">
+              <span class="eyebrow" style="color: var(--primary);">Active Composite Position</span>
+              <span style="color: var(--muted-foreground);">Currently FLAT (0% exposure).</span>
+            </div>
+            <button type="button" id="open-composite-modal-btn" class="control-btn active shrink-0">Composite 5Y History &rarr;</button>
+          `;
+        }
+        document.getElementById("open-composite-modal-btn").addEventListener("click", () => openDrilldown("COMPOSITE"));
+      }
+
+      /* =====================================================================
+         4. VIEW 2: SIGNAL MATRIX TABLE (FILTERABLE & SORTABLE)
+         ===================================================================== */
+      const tableState = {
+        pillar: "ALL",
+        sortKey: null,
+        sortDir: "desc"
+      };
+
+      function renderPillarFilters() {
+        const activeCount = SIGNALS.filter(s => s.metrics && s.metrics.current_action && s.metrics.current_action !== "HOLD").length;
+        const filters = [
+          { key: "ALL", label: `All (${SIGNALS.length})` },
+          { key: "Trend & Momentum", label: "Trend & Momentum" },
+          { key: "Mean-Reversion", label: "Mean-Reversion" },
+          { key: "Macro / Cross-Asset", label: "Macro / Cross-Asset" },
+          { key: "Relative Strength & Risk", label: "Relative Strength & Risk" }
+        ];
+        if (activeCount > 0) {
+          filters.push({ key: "ACTIVE", label: `Active Today (${activeCount})` });
+        }
+
+        const wrap = document.getElementById("pillar-filter-chips");
+        wrap.innerHTML = filters.map(f => `
+          <button type="button" class="control-btn ${tableState.pillar === f.key ? "active" : ""}" data-pfilter="${escHtml(f.key)}">${escHtml(f.label)}</button>
+        `).join("");
+
+        wrap.querySelectorAll("[data-pfilter]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            tableState.pillar = btn.getAttribute("data-pfilter");
+            renderPillarFilters();
+            renderSignalMatrixTable();
+          });
+        });
+      }
+
+      function renderHitRateBar(pct) {
+        if (pct == null || !isFinite(Number(pct))) return `<span class="font-mono-num" style="color: var(--muted-foreground);">—</span>`;
+        const clamped = Math.max(0, Math.min(100, Number(pct)));
+        const barColor = clamped >= 50 ? "var(--success)" : clamped >= 40 ? "var(--primary)" : "var(--warning)";
+        return `
+          <div class="flex flex-col items-end gap-1 min-w-[82px]">
+            <span class="font-mono-num font-semibold" style="color: var(--foreground);">${clamped.toFixed(2)}%</span>
+            <div class="w-[74px] h-1.5 rounded-full relative overflow-hidden" style="background: var(--sidebar);">
+              <div class="absolute top-0 bottom-0 left-1/2 w-px z-10" style="background: var(--muted-foreground); opacity: 0.6;"></div>
+              <div class="h-full rounded-full" style="width: ${clamped}%; background: ${barColor};"></div>
+            </div>
+          </div>
+        `;
+      }
+
+      function renderSignalMatrixTable() {
+        let rows = SIGNALS.slice();
+        if (tableState.pillar === "ACTIVE") {
+          rows = rows.filter(s => s.metrics && s.metrics.current_action !== "HOLD");
+        } else if (tableState.pillar !== "ALL") {
+          rows = rows.filter(s => s.pillar === tableState.pillar);
+        }
+
+        if (tableState.sortKey) {
+          const k = tableState.sortKey;
+          const mult = tableState.sortDir === "asc" ? 1 : -1;
+          rows.sort((a, b) => {
+            if (k === "name") return a.name.localeCompare(b.name) * mult;
+            if (k === "last_signal_date") {
+              const da = (a.metrics && a.metrics.last_signal_date) || "";
+              const db = (b.metrics && b.metrics.last_signal_date) || "";
+              return da.localeCompare(db) * mult;
+            }
+            const va = Number((a.metrics && a.metrics[k]) ?? -Infinity);
+            const vb = Number((b.metrics && b.metrics[k]) ?? -Infinity);
+            return (va - vb) * mult;
+          });
+        }
+
+        // Update sort header indicators
+        document.querySelectorAll("#signal-matrix-table thead th.sortable").forEach(th => {
+          const ind = th.querySelector(".sort-ind");
+          const key = th.getAttribute("data-sort");
+          if (tableState.sortKey === key) {
+            ind.textContent = tableState.sortDir === "asc" ? " \u25B2" : " \u25BC";
+            th.style.color = "var(--primary)";
+          } else {
+            ind.textContent = "";
+            th.style.color = "var(--muted-foreground)";
+          }
+        });
+
+        const tbody = document.getElementById("signal-matrix-tbody");
+        const signalRowsHtml = rows.map(sig => {
+          const m = sig.metrics || {};
+          const indText = fmtIndicator(m.current_indicator_value, sig.indicator_unit);
+          const flipText = m.last_signal_date
+            ? `<div>${escHtml(m.last_signal_date)}</div><div class="text-xs" style="color: var(--muted-foreground);">${m.days_since_last_signal === 0 ? "Today" : `${m.days_since_last_signal}d ago`}</div>`
+            : "—";
+
+          return `
+            <tr class="signal-row" data-signal-id="${escHtml(sig.id)}">
+              <td class="sticky-col">
+                <div class="flex flex-col gap-1">
+                  <div class="font-semibold text-[13px]" style="color: var(--foreground);">${escHtml(sig.name)}</div>
+                  <div class="flex items-center gap-1.5">
+                    ${renderPillarPill(sig.pillar, true)}
+                    <span class="font-mono-num text-xs" style="color: var(--muted-foreground);">${escHtml(sig.id)}</span>
+                  </div>
+                </div>
+              </td>
+              <td class="text-center">${renderMandateTag(sig.mandate)}</td>
+              <td class="text-center">${renderStanceChip(m.current_stance_label)}</td>
+              <td class="text-center">${renderActionBadge(m.current_action)}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: var(--foreground);">${escHtml(indText)}</td>
+              <td class="text-right">${renderHitRateBar(m.hit_rate_pct)}</td>
+              <td class="text-right font-mono-num" style="color: var(--foreground);">${fmtPct(m.directional_accuracy_pct, 2, false)}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: ${signColor(m.cagr_pct)};">${fmtPct(m.cagr_pct, 2, true)}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: ${signColor(m.sharpe_ratio)};">${fmtNum(m.sharpe_ratio, 2)}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: var(--error);">${fmtPct(m.max_drawdown_pct, 2, false)}</td>
+              <td class="text-right font-mono-num" style="color: ${Number(m.profit_factor) >= 1 ? "var(--success)" : "var(--muted-foreground)"};">${fmtNum(m.profit_factor, 2)}</td>
+              <td class="text-right font-mono-num">
+                <div style="color: var(--foreground);">${m.total_completed_trades ?? "—"}</div>
+                <div class="text-xs" style="color: var(--muted-foreground);">${m.winning_trades ?? 0}W/${m.losing_trades ?? 0}L</div>
+              </td>
+              <td class="text-right font-mono-num text-xs">${flipText}</td>
+            </tr>
+          `;
+        }).join("");
+
+        // Summary Row 1: Composite Gold TAA
+        const cm = COMPOSITE.metrics || {};
+        const compFlip = cm.last_signal_date
+          ? `<div>${escHtml(cm.last_signal_date)}</div><div class="text-xs" style="color: var(--muted-foreground);">${cm.days_since_last_signal}d ago</div>`
+          : "—";
+        const compRowHtml = `
+          <tr class="signal-row summary-composite" data-signal-id="COMPOSITE">
+            <td class="sticky-col" style="border-left: 3px solid var(--primary);">
+              <div class="flex flex-col gap-1">
+                <div class="font-bold text-[13px]" style="color: var(--primary);">Composite Gold TAA</div>
+                <div class="text-xs font-mono-num" style="color: var(--muted-foreground);">${escHtml(COMPOSITE.tier || "")} (${Math.round((COMPOSITE.weight || 0) * 100)}%)</div>
+              </div>
+            </td>
+            <td class="text-center"><span class="badge-action badge-gold">TAA</span></td>
+            <td class="text-center">${renderStanceChip(COMPOSITE.stance_label)}</td>
+            <td class="text-center">${renderActionBadge(COMPOSITE.action)}</td>
+            <td class="text-right font-mono-num font-bold" style="color: var(--primary);">${fmtNum(COMPOSITE.score, 3, true)}</td>
+            <td class="text-right">${renderHitRateBar(cm.hit_rate_pct)}</td>
+            <td class="text-right font-mono-num" style="color: var(--foreground);">${fmtPct(cm.directional_accuracy_pct, 2, false)}</td>
+            <td class="text-right font-mono-num font-bold" style="color: ${signColor(cm.cagr_pct)};">${fmtPct(cm.cagr_pct, 2, true)}</td>
+            <td class="text-right font-mono-num font-bold" style="color: var(--primary);">${fmtNum(cm.sharpe_ratio, 2)}</td>
+            <td class="text-right font-mono-num font-bold" style="color: var(--error);">${fmtPct(cm.max_drawdown_pct, 2, false)}</td>
+            <td class="text-right font-mono-num font-bold" style="color: var(--success);">${fmtNum(cm.profit_factor, 2)}</td>
+            <td class="text-right font-mono-num">
+              <div style="color: var(--foreground);">${cm.total_completed_trades ?? "—"}</div>
+              <div class="text-xs" style="color: var(--muted-foreground);">${cm.winning_trades ?? 0}W/${cm.losing_trades ?? 0}L</div>
+            </td>
+            <td class="text-right font-mono-num text-xs">${compFlip}</td>
+          </tr>
+        `;
+
+        // Summary Row 2: GLD Buy & Hold Benchmark
+        const bm = BENCHMARK.metrics || {};
+        const benchRowHtml = `
+          <tr class="summary-benchmark">
+            <td class="sticky-col" style="border-left: 3px solid var(--chart-2);">
+              <div class="flex flex-col gap-0.5">
+                <div class="font-semibold text-[13px]" style="color: var(--foreground);">GLD Buy &amp; Hold</div>
+                <div class="text-xs font-mono-num" style="color: var(--muted-foreground);">100% Passive Gold Benchmark</div>
+              </div>
+            </td>
+            <td class="text-center"><span class="mandate-tag mandate-lf">BENCH</span></td>
+            <td class="text-center">${renderStanceChip("LONG")}</td>
+            <td class="text-center"><span class="badge-action badge-hold">BENCH</span></td>
+            <td class="text-right font-mono-num" style="color: var(--muted-foreground);">${fmtPrice(SNAP.gld_close)}</td>
+            <td class="text-right font-mono-num" style="color: var(--muted-foreground);">—</td>
+            <td class="text-right font-mono-num" style="color: var(--foreground);">${fmtPct(bm.directional_accuracy_pct, 2, false)}</td>
+            <td class="text-right font-mono-num font-semibold" style="color: ${signColor(bm.cagr_pct)};">${fmtPct(bm.cagr_pct, 2, true)}</td>
+            <td class="text-right font-mono-num font-semibold" style="color: var(--foreground);">${fmtNum(bm.sharpe_ratio, 2)}</td>
+            <td class="text-right font-mono-num font-semibold" style="color: var(--error);">${fmtPct(bm.max_drawdown_pct, 2, false)}</td>
+            <td class="text-right font-mono-num" style="color: var(--muted-foreground);">—</td>
+            <td class="text-right font-mono-num" style="color: var(--muted-foreground);">—</td>
+            <td class="text-right font-mono-num text-xs" style="color: var(--muted-foreground);">Passive</td>
+          </tr>
+        `;
+
+        tbody.innerHTML = signalRowsHtml + compRowHtml + benchRowHtml;
+
+        tbody.querySelectorAll("tr[data-signal-id]").forEach(tr => {
+          tr.addEventListener("click", () => openDrilldown(tr.getAttribute("data-signal-id")));
+        });
+      }
+
+      function initTableSortListeners() {
+        document.querySelectorAll("#signal-matrix-table thead th.sortable").forEach(th => {
+          th.addEventListener("click", () => {
+            const key = th.getAttribute("data-sort");
+            if (tableState.sortKey === key) {
+              tableState.sortDir = tableState.sortDir === "desc" ? "asc" : "desc";
+            } else {
+              tableState.sortKey = key;
+              tableState.sortDir = key === "name" ? "asc" : "desc";
+            }
+            renderSignalMatrixTable();
+          });
+        });
+      }
+
+      /* =====================================================================
+         5. VIEW 3: INTERACTIVE EQUITY CURVE & UNDERWATER DRAWDOWN (CANVAS)
+         ===================================================================== */
+      const eqState = {
+        tf: "ALL",
+        scale: "linear",
+        activeIds: new Set(["COMPOSITE", "GLD_BH"]),
+        hoverIdx: null,
+        sliceStart: 0
+      };
+
+      const ALL_EQ_SERIES = [
+        {
+          id: "COMPOSITE",
+          label: "Composite TAA",
+          token: "--chart-1",
+          width: 2.5,
+          dash: [],
+          equity: COMPOSITE.equity_curve || [],
+          drawdown: COMPOSITE.drawdown_curve || []
+        },
+        {
+          id: "GLD_BH",
+          label: "GLD Buy & Hold",
+          token: "--chart-2",
+          width: 1.9,
+          dash: [6, 4],
+          equity: BENCHMARK.equity_curve || [],
+          drawdown: BENCHMARK.drawdown_curve || []
+        },
+        ...SIGNALS.map(s => ({
+          id: s.id,
+          label: SHORT_SIGNAL_NAMES[s.id] || s.name,
+          token: pillarToken(s.pillar),
+          width: 1.65,
+          dash: SIGNAL_DASH_MAP[s.id] || [],
+          equity: s.equity_curve || [],
+          drawdown: s.drawdown_curve || []
+        }))
+      ];
+
+      function renderEquitySeriesChips() {
+        const wrap = document.getElementById("eq-series-chips");
+        wrap.innerHTML = ALL_EQ_SERIES.map(s => {
+          const isOn = eqState.activeIds.has(s.id);
+          const dashPreview = s.dash.length
+            ? `border-top: 2px dashed var(${s.token}); background: transparent;`
+            : `background: var(${s.token});`;
+          return `
+            <button type="button" class="series-chip ${isOn ? "active" : ""}" data-eq-series="${escHtml(s.id)}" style="${isOn ? `border-color: var(${s.token});` : ""}">
+              <span style="width: 14px; height: ${s.dash.length ? "0px" : "3px"}; border-radius: 2px; ${dashPreview}"></span>
+              <span>${escHtml(s.label)}</span>
+            </button>
+          `;
+        }).join("");
+
+        wrap.querySelectorAll("[data-eq-series]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-eq-series");
+            if (eqState.activeIds.has(id)) {
+              if (eqState.activeIds.size > 1) eqState.activeIds.delete(id);
+            } else {
+              eqState.activeIds.add(id);
+            }
+            renderEquitySeriesChips();
+            drawEquityAndDrawdown();
+          });
+        });
+      }
+
+      function computeSliceStart(datesArr, tf) {
+        const n = datesArr.length;
+        if (tf === "ALL" || n === 0) return 0;
+        const barsMap = { "1Y": 252, "3Y": 756, "5Y": 1260, "10Y": 2520 };
+        const count = barsMap[tf] || n;
+        return Math.max(0, n - count);
+      }
+
+      function drawEquityAndDrawdown() {
+        if (!DATES.length) return;
+        const startIdx = computeSliceStart(DATES, eqState.tf);
+        eqState.sliceStart = startIdx;
+        const subDates = DATES.slice(startIdx);
+        const N = subDates.length;
+        const isRebased = startIdx > 0;
+
+        document.getElementById("eq-panel-label").textContent = isRebased
+          ? `Portfolio Equity (Rebased to $10,000 at ${subDates[0]})`
+          : "Portfolio Equity ($10,000 Initial Capital)";
+        document.getElementById("eq-window-range").textContent = `${subDates[0]} \u2192 ${subDates[N - 1]}`;
+
+        const activeSeries = ALL_EQ_SERIES.filter(s => eqState.activeIds.has(s.id));
+
+        // Prepare sliced & optionally rebased equity series
+        const prepared = activeSeries.map(s => {
+          const rawEq = s.equity.slice(startIdx);
+          const base = rawEq[0] || 10000;
+          const eq = isRebased ? rawEq.map(v => (v / base) * 10000) : rawEq;
+          const dd = s.drawdown.slice(startIdx);
+          return { ...s, eq, dd };
+        });
+
+        /* --- UPPER EQUITY CANVAS --- */
+        const eqCanvas = document.getElementById("equity-canvas");
+        const { ctx, w, h } = setupHiDpiCanvas(eqCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { top: 14, right: 64, bottom: 26, left: 66 };
+        const pw = Math.max(20, w - pad.left - pad.right);
+        const ph = Math.max(20, h - pad.top - pad.bottom);
+
+        let minVal = Infinity, maxVal = -Infinity;
+        for (const s of prepared) {
+          for (let i = 0; i < s.eq.length; i++) {
+            const v = s.eq[i];
+            if (v != null && isFinite(v)) {
+              if (v < minVal) minVal = v;
+              if (v > maxVal) maxVal = v;
+            }
+          }
+        }
+        if (!isFinite(minVal) || minVal === maxVal) { minVal = 9000; maxVal = 11000; }
+
+        const useLog = eqState.scale === "log" && minVal > 0;
+        const yMin = useLog ? minVal * 0.94 : minVal - (maxVal - minVal) * 0.08;
+        const yMax = useLog ? maxVal * 1.06 : maxVal + (maxVal - minVal) * 0.08;
+
+        const xOf = idx => pad.left + (N > 1 ? (idx / (N - 1)) * pw : 0);
+        const yOf = val => {
+          if (useLog) {
+            const lv = Math.log(Math.max(1, val));
+            const lmin = Math.log(Math.max(1, yMin));
+            const lmax = Math.log(Math.max(2, yMax));
+            return pad.top + ph * (1 - (lv - lmin) / (lmax - lmin));
+          }
+          return pad.top + ph * (1 - (val - yMin) / (yMax - yMin));
+        };
+
+        const gridColor = cssVar("--card-border");
+        const mutedColor = cssVar("--muted-foreground");
+
+        // Horizontal Gridlines & Y-ticks (5 steps)
+        ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const ySteps = 5;
+        for (let i = 0; i <= ySteps; i++) {
+          const frac = i / ySteps;
+          const val = useLog
+            ? Math.exp(Math.log(yMin) + frac * (Math.log(yMax) - Math.log(yMin)))
+            : yMin + frac * (yMax - yMin);
+          const y = yOf(val);
+          ctx.save();
+          ctx.strokeStyle = gridColor;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(w - pad.right, y);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = mutedColor;
+          ctx.fillText("$" + (val >= 1000 ? (val / 1000).toFixed(val >= 20000 ? 0 : 1) + "k" : Math.round(val)), pad.left - 8, y);
+        }
+
+        // $10,000 Reference Line
+        if (10000 >= yMin && 10000 <= yMax) {
+          const y10 = yOf(10000);
+          ctx.save();
+          ctx.strokeStyle = cssAlpha("--muted-foreground", 0.45);
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y10);
+          ctx.lineTo(w - pad.right, y10);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Bottom axis baseline
+        ctx.strokeStyle = gridColor;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, pad.top + ph);
+        ctx.lineTo(w - pad.right, pad.top + ph);
+        ctx.stroke();
+
+        // X-axis date ticks
+        const xTickCount = w < 520 ? 4 : 6;
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = mutedColor;
+        for (let i = 0; i < xTickCount; i++) {
+          const idx = Math.round((i / Math.max(1, xTickCount - 1)) * (N - 1));
+          const x = xOf(idx);
+          const lbl = eqState.tf === "1Y" ? subDates[idx].slice(0, 7) : subDates[idx].slice(0, 4);
+          ctx.fillText(lbl, x, pad.top + ph + 8);
+        }
+
+        // Draw Equity Lines (draw Benchmark & individual first, Composite on top)
+        const drawOrder = [...prepared].sort((a, b) => (a.id === "COMPOSITE" ? 1 : b.id === "COMPOSITE" ? -1 : 0));
+        for (const s of drawOrder) {
+          const strokeCol = cssVar(s.token);
+          ctx.save();
+          ctx.strokeStyle = strokeCol;
+          ctx.lineWidth = s.width;
+          ctx.lineJoin = "round";
+          ctx.setLineDash(s.dash);
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < N; i++) {
+            const v = s.eq[i];
+            if (v == null || !isFinite(v)) { started = false; continue; }
+            const x = xOf(i), y = yOf(v);
+            if (!started) { ctx.moveTo(x, y); started = true; } else { ctx.lineTo(x, y); }
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Subtle gold area fill under Composite when active
+        const compSeries = prepared.find(s => s.id === "COMPOSITE");
+        if (compSeries && prepared.length <= 3) {
+          ctx.save();
+          const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ph);
+          grad.addColorStop(0, cssAlpha("--chart-1", 0.16));
+          grad.addColorStop(1, cssAlpha("--chart-1", 0.0));
+          ctx.fillStyle = grad;
+          ctx.beginPath();
+          ctx.moveTo(xOf(0), pad.top + ph);
+          for (let i = 0; i < N; i++) ctx.lineTo(xOf(i), yOf(compSeries.eq[i]));
+          ctx.lineTo(xOf(N - 1), pad.top + ph);
+          ctx.closePath();
+          ctx.fill();
+          ctx.restore();
+        }
+
+        // Right-edge terminal value labels (up to 4 non-overlapping)
+        const endLabels = drawOrder.map(s => ({
+          y: yOf(s.eq[N - 1]),
+          val: s.eq[N - 1],
+          color: cssVar(s.token)
+        })).sort((a, b) => a.y - b.y);
+        let prevY = -999;
+        ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        for (const el of endLabels) {
+          const ly = Math.max(pad.top + 8, Math.min(pad.top + ph - 8, Math.max(el.y, prevY + 15)));
+          prevY = ly;
+          ctx.fillStyle = el.color;
+          ctx.fillText("$" + (el.val / 1000).toFixed(1) + "k", w - pad.right + 6, ly);
+        }
+
+        // Hover crosshair on upper chart
+        if (eqState.hoverIdx != null && eqState.hoverIdx >= 0 && eqState.hoverIdx < N) {
+          const hx = xOf(eqState.hoverIdx);
+          ctx.save();
+          ctx.strokeStyle = mutedColor;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hx, pad.top);
+          ctx.lineTo(hx, pad.top + ph);
+          ctx.stroke();
+          ctx.restore();
+
+          for (const s of drawOrder) {
+            const v = s.eq[eqState.hoverIdx];
+            if (v != null && isFinite(v)) {
+              ctx.beginPath();
+              ctx.arc(hx, yOf(v), 4.2, 0, Math.PI * 2);
+              ctx.fillStyle = cssVar(s.token);
+              ctx.fill();
+              ctx.lineWidth = 1.5;
+              ctx.strokeStyle = cssVar("--card");
+              ctx.stroke();
+            }
+          }
+        }
+
+        /* --- LOWER UNDERWATER DRAWDOWN CANVAS --- */
+        const ddCanvas = document.getElementById("drawdown-canvas");
+        const { ctx: dctx, w: dw, h: dh } = setupHiDpiCanvas(ddCanvas);
+        dctx.clearRect(0, 0, dw, dh);
+
+        const dpad = { top: 10, right: 64, bottom: 24, left: 66 };
+        const dpw = Math.max(20, dw - dpad.left - dpad.right);
+        const dph = Math.max(20, dh - dpad.top - dpad.bottom);
+
+        let minDD = -5;
+        for (const s of prepared) {
+          for (let i = 0; i < s.dd.length; i++) {
+            const v = s.dd[i];
+            if (v != null && v < minDD) minDD = v;
+          }
+        }
+        const ddFloor = Math.floor(minDD / 10) * 10 - (minDD % 10 === 0 ? 0 : 0);
+        const ddMin = Math.min(-10, ddFloor);
+
+        const dxOf = idx => dpad.left + (N > 1 ? (idx / (N - 1)) * dpw : 0);
+        const dyOf = val => dpad.top + (val / ddMin) * dph; // 0 at top, ddMin at bottom
+
+        // Horizontal gridlines for drawdown
+        dctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        dctx.textAlign = "right";
+        dctx.textBaseline = "middle";
+        const ddTicks = [0, ddMin / 2, ddMin];
+        for (const tv of ddTicks) {
+          const y = dyOf(tv);
+          dctx.save();
+          dctx.strokeStyle = gridColor;
+          dctx.lineWidth = 1;
+          dctx.setLineDash([3, 3]);
+          dctx.beginPath();
+          dctx.moveTo(dpad.left, y);
+          dctx.lineTo(dw - dpad.right, y);
+          dctx.stroke();
+          dctx.restore();
+
+          dctx.fillStyle = mutedColor;
+          dctx.fillText(Math.round(tv) + "%", dpad.left - 8, y);
+        }
+
+        // Fill & Stroke drawdowns
+        for (const s of drawOrder) {
+          const col = cssVar(s.token);
+          if (s.id === "COMPOSITE" || s.id === "GLD_BH" || prepared.length === 1) {
+            dctx.save();
+            dctx.fillStyle = cssAlpha(s.id === "GLD_BH" ? "--error" : s.token, s.id === "COMPOSITE" ? 0.16 : 0.10);
+            dctx.beginPath();
+            dctx.moveTo(dxOf(0), dyOf(0));
+            for (let i = 0; i < N; i++) dctx.lineTo(dxOf(i), dyOf(s.dd[i] ?? 0));
+            dctx.lineTo(dxOf(N - 1), dyOf(0));
+            dctx.closePath();
+            dctx.fill();
+            dctx.restore();
+          }
+
+          dctx.save();
+          dctx.strokeStyle = col;
+          dctx.lineWidth = s.id === "COMPOSITE" ? 2.0 : 1.4;
+          dctx.setLineDash(s.dash);
+          dctx.beginPath();
+          for (let i = 0; i < N; i++) {
+            const x = dxOf(i), y = dyOf(s.dd[i] ?? 0);
+            if (i === 0) dctx.moveTo(x, y); else dctx.lineTo(x, y);
+          }
+          dctx.stroke();
+          dctx.restore();
+        }
+
+        // X-axis date ticks on lower chart
+        dctx.textAlign = "center";
+        dctx.textBaseline = "top";
+        dctx.fillStyle = mutedColor;
+        for (let i = 0; i < xTickCount; i++) {
+          const idx = Math.round((i / Math.max(1, xTickCount - 1)) * (N - 1));
+          const lbl = eqState.tf === "1Y" ? subDates[idx].slice(0, 7) : subDates[idx].slice(0, 4);
+          dctx.fillText(lbl, dxOf(idx), dpad.top + dph + 6);
+        }
+
+        // Hover crosshair on lower chart
+        if (eqState.hoverIdx != null && eqState.hoverIdx >= 0 && eqState.hoverIdx < N) {
+          const hx = dxOf(eqState.hoverIdx);
+          dctx.save();
+          dctx.strokeStyle = mutedColor;
+          dctx.lineWidth = 1;
+          dctx.setLineDash([4, 3]);
+          dctx.beginPath();
+          dctx.moveTo(hx, dpad.top);
+          dctx.lineTo(hx, dpad.top + dph);
+          dctx.stroke();
+          dctx.restore();
+
+          for (const s of drawOrder) {
+            const v = s.dd[eqState.hoverIdx];
+            if (v != null && isFinite(v)) {
+              dctx.beginPath();
+              dctx.arc(hx, dyOf(v), 3.6, 0, Math.PI * 2);
+              dctx.fillStyle = cssVar(s.token);
+              dctx.fill();
+            }
+          }
+        }
+
+        // Store geometry for hover hit-testing
+        eqCanvas._meta = { pad, pw, N, subDates, prepared };
+        ddCanvas._meta = { pad: dpad, pw: dpw, N, subDates, prepared };
+      }
+
+      function initEquityInteractions() {
+        document.querySelectorAll("#eq-tf-group [data-tf]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            eqState.tf = btn.getAttribute("data-tf");
+            eqState.hoverIdx = null;
+            document.querySelectorAll("#eq-tf-group [data-tf]").forEach(b => b.classList.toggle("active", b === btn));
+            drawEquityAndDrawdown();
+          });
+        });
+
+        document.querySelectorAll("#eq-scale-group [data-scale]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            eqState.scale = btn.getAttribute("data-scale");
+            document.querySelectorAll("#eq-scale-group [data-scale]").forEach(b => b.classList.toggle("active", b === btn));
+            drawEquityAndDrawdown();
+          });
+        });
+
+        const container = document.getElementById("equity-charts-container");
+        const tooltip = document.getElementById("equity-tooltip");
+        const canvases = [document.getElementById("equity-canvas"), document.getElementById("drawdown-canvas")];
+
+        function handleMove(canvas, clientX, clientY) {
+          const m = canvas._meta;
+          if (!m || !m.N) return;
+          const rect = canvas.getBoundingClientRect();
+          const x = clientX - rect.left;
+          const frac = Math.max(0, Math.min(1, (x - m.pad.left) / m.pw));
+          const idx = Math.round(frac * (m.N - 1));
+          eqState.hoverIdx = idx;
+          drawEquityAndDrawdown();
+
+          const dt = m.subDates[idx];
+          const rows = m.prepared.map(s => {
+            const val = s.eq[idx];
+            const ret = ((val / 10000) - 1) * 100;
+            const dd = s.dd[idx];
+            return `
+              <div class="flex items-center justify-between gap-3 py-0.5">
+                <span class="inline-flex items-center gap-1.5 truncate">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: var(${s.token});"></span>
+                  <span style="color: var(--foreground);">${escHtml(s.label)}</span>
+                </span>
+                <span class="font-mono-num text-right shrink-0">
+                  <strong style="color: var(--foreground);">${fmtCurrency(val)}</strong>
+                  <span style="color: ${signColor(ret)};"> (${fmtPct(ret, 1, true)})</span>
+                  <span style="color: var(--error);"> ${fmtPct(dd, 1, false)}</span>
+                </span>
+              </div>
+            `;
+          }).join("");
+
+          tooltip.innerHTML = `
+            <div class="font-mono-num font-bold pb-1 mb-1 border-b" style="border-color: var(--card-border); color: var(--primary);">${escHtml(dt)}</div>
+            <div class="space-y-0.5">${rows}</div>
+            <div class="text-xs mt-1 pt-1 border-t font-mono-num" style="border-color: var(--card-border); color: var(--muted-foreground);">Value (Cum Ret) &middot; Drawdown</div>
+          `;
+          tooltip.classList.add("visible");
+          const crect = container.getBoundingClientRect();
+          clampTooltipPos(tooltip, container, clientX - crect.left, clientY - crect.top);
+        }
+
+        function handleLeave() {
+          eqState.hoverIdx = null;
+          tooltip.classList.remove("visible");
+          drawEquityAndDrawdown();
+        }
+
+        canvases.forEach(c => {
+          c.addEventListener("mousemove", e => handleMove(c, e.clientX, e.clientY));
+          c.addEventListener("mouseleave", handleLeave);
+          c.addEventListener("touchmove", e => {
+            if (e.touches && e.touches[0]) {
+              handleMove(c, e.touches[0].clientX, e.touches[0].clientY);
+            }
+          }, { passive: true });
+          c.addEventListener("touchend", handleLeave);
+        });
+      }
+
+      /* =====================================================================
+         6. VIEW 4: HIT RATE BAR CHART, RISK-RETURN SCATTER & 8x8 CORRELATION
+         ===================================================================== */
+      function renderHitRateBarChart() {
+        const items = [
+          ...SIGNALS.map(s => ({
+            id: s.id,
+            name: SHORT_SIGNAL_NAMES[s.id] || s.name,
+            fullName: s.name,
+            token: pillarToken(s.pillar),
+            hitRate: Number(s.metrics.hit_rate_pct || 0),
+            wins: s.metrics.winning_trades || 0,
+            losses: s.metrics.losing_trades || 0,
+            pf: Number(s.metrics.profit_factor || 0),
+            avgWin: Number(s.metrics.avg_win_pct || 0),
+            avgLoss: Number(s.metrics.avg_loss_pct || 0)
+          })),
+          {
+            id: "COMPOSITE",
+            name: "Composite TAA",
+            fullName: "Composite Gold TAA",
+            token: "--chart-1",
+            hitRate: Number((COMPOSITE.metrics && COMPOSITE.metrics.hit_rate_pct) || 0),
+            wins: (COMPOSITE.metrics && COMPOSITE.metrics.winning_trades) || 0,
+            losses: (COMPOSITE.metrics && COMPOSITE.metrics.losing_trades) || 0,
+            pf: Number((COMPOSITE.metrics && COMPOSITE.metrics.profit_factor) || 0),
+            avgWin: Number((COMPOSITE.metrics && COMPOSITE.metrics.avg_win_pct) || 0),
+            avgLoss: Number((COMPOSITE.metrics && COMPOSITE.metrics.avg_loss_pct) || 0)
+          }
+        ].sort((a, b) => b.hitRate - a.hitRate);
+
+        const maxVal = Math.max(70, Math.ceil(Math.max(...items.map(i => i.hitRate)) / 10) * 10);
+        const benchPct = (50 / maxVal) * 100;
+
+        const wrap = document.getElementById("hitrate-chart-wrap");
+        wrap.innerHTML = `
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between text-xs font-mono-num" style="color: var(--muted-foreground);">
+              <span>Strategy</span>
+              <span>Hit Rate % (50% Benchmark Dashed) &middot; W/L &middot; Profit Factor</span>
+            </div>
+            <div class="relative space-y-2.5 pt-1">
+              ${items.map(it => {
+                const widthPct = Math.max(2, (it.hitRate / maxVal) * 100);
+                const pfGood = it.pf >= 1.5;
+                const isComp = it.id === "COMPOSITE";
+                return `
+                  <div class="group cursor-pointer rounded-md px-2 py-1.5 transition-colors" data-hr-id="${escHtml(it.id)}" style="background: ${isComp ? "color-mix(in srgb, var(--primary) 8%, transparent)" : "transparent"}; border: 1px solid ${isComp ? "color-mix(in srgb, var(--primary) 30%, transparent)" : "transparent"};" title="${escHtml(it.fullName)}: Hit Rate ${it.hitRate.toFixed(2)}% (${it.wins}W/${it.losses}L), Avg Win ${fmtPct(it.avgWin)} / Avg Loss ${fmtPct(it.avgLoss)}, PF ${it.pf.toFixed(2)}">
+                    <div class="grid grid-cols-12 items-center gap-2 text-xs">
+                      <div class="col-span-4 sm:col-span-3 font-semibold truncate" style="color: ${isComp ? "var(--primary)" : "var(--foreground)"};">${escHtml(it.name)}</div>
+                      <div class="col-span-5 sm:col-span-6 relative h-5 rounded overflow-hidden flex items-center" style="background: var(--sidebar);">
+                        <div class="absolute top-0 bottom-0 z-10" style="left: ${benchPct}%; border-left: 1.5px dashed var(--muted-foreground); opacity: 0.75;"></div>
+                        <div class="h-full rounded-r transition-all" style="width: ${widthPct}%; background: var(${it.token}); opacity: ${isComp ? 0.95 : 0.82};"></div>
+                        <span class="relative z-20 ml-2 font-mono-num font-bold text-xs" style="color: var(--foreground);">${it.hitRate.toFixed(1)}%</span>
+                      </div>
+                      <div class="col-span-3 flex items-center justify-end gap-1.5 font-mono-num">
+                        <span class="hidden sm:inline text-xs" style="color: var(--muted-foreground);">${it.wins}W/${it.losses}L</span>
+                        <span class="px-1.5 py-0.5 rounded text-xs font-bold" style="background: ${pfGood ? "color-mix(in srgb, var(--success) 15%, transparent)" : "var(--secondary)"}; color: ${pfGood ? "var(--success)" : it.pf >= 1 ? "var(--foreground)" : "var(--error)"};">PF ${it.pf.toFixed(2)}</span>
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join("")}
+            </div>
+            <div class="flex items-center justify-between text-xs font-mono-num pt-1 border-t" style="border-color: var(--card-border); color: var(--muted-foreground);">
+              <span>0%</span>
+              <span>50% Benchmark (dashed)</span>
+              <span>${maxVal}%</span>
+            </div>
+          </div>
+        `;
+
+        wrap.querySelectorAll("[data-hr-id]").forEach(el => {
+          el.addEventListener("mouseenter", () => { el.style.backgroundColor = "var(--accent)"; });
+          el.addEventListener("mouseleave", () => {
+            const isComp = el.getAttribute("data-hr-id") === "COMPOSITE";
+            el.style.backgroundColor = isComp ? "color-mix(in srgb, var(--primary) 8%, transparent)" : "transparent";
+          });
+          el.addEventListener("click", () => openDrilldown(el.getAttribute("data-hr-id")));
+        });
+      }
+
+      /* --- Risk-Return Scatter Plot (Canvas) --- */
+      let scatterPoints = [];
+      let hoveredScatterId = null;
+
+      function drawRiskReturnScatter() {
+        const canvas = document.getElementById("scatter-canvas");
+        const { ctx, w, h } = setupHiDpiCanvas(canvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const pts = [
+          ...SIGNALS.map(s => ({
+            id: s.id,
+            short: SHORT_SIGNAL_NAMES[s.id] || s.name,
+            name: s.name,
+            pillar: s.pillar,
+            token: pillarToken(s.pillar),
+            shape: "circle",
+            vol: Number(s.metrics.ann_vol_pct || 0),
+            cagr: Number(s.metrics.cagr_pct || 0),
+            sharpe: Number(s.metrics.sharpe_ratio || 0),
+            sortino: Number(s.metrics.sortino_ratio || 0),
+            maxdd: Number(s.metrics.max_drawdown_pct || 0),
+            hit: Number(s.metrics.hit_rate_pct || 0),
+            tim: Number(s.metrics.time_in_market_pct || 50)
+          })),
+          {
+            id: "COMPOSITE",
+            short: "Composite TAA",
+            name: "Composite Gold TAA",
+            pillar: "Composite Portfolio",
+            token: "--chart-1",
+            shape: "diamond",
+            vol: Number((COMPOSITE.metrics && COMPOSITE.metrics.ann_vol_pct) || 0),
+            cagr: Number((COMPOSITE.metrics && COMPOSITE.metrics.cagr_pct) || 0),
+            sharpe: Number((COMPOSITE.metrics && COMPOSITE.metrics.sharpe_ratio) || 0),
+            sortino: Number((COMPOSITE.metrics && COMPOSITE.metrics.sortino_ratio) || 0),
+            maxdd: Number((COMPOSITE.metrics && COMPOSITE.metrics.max_drawdown_pct) || 0),
+            hit: Number((COMPOSITE.metrics && COMPOSITE.metrics.hit_rate_pct) || 0),
+            tim: Number((COMPOSITE.metrics && COMPOSITE.metrics.time_in_market_pct) || 85)
+          },
+          {
+            id: "GLD_BH",
+            short: "GLD B&H",
+            name: "GLD Buy & Hold Benchmark",
+            pillar: "Benchmark",
+            token: "--chart-2",
+            shape: "star",
+            vol: Number((BENCHMARK.metrics && BENCHMARK.metrics.ann_vol_pct) || 0),
+            cagr: Number((BENCHMARK.metrics && BENCHMARK.metrics.cagr_pct) || 0),
+            sharpe: Number((BENCHMARK.metrics && BENCHMARK.metrics.sharpe_ratio) || 0),
+            sortino: Number((BENCHMARK.metrics && BENCHMARK.metrics.sortino_ratio) || 0),
+            maxdd: Number((BENCHMARK.metrics && BENCHMARK.metrics.max_drawdown_pct) || 0),
+            hit: null,
+            tim: 100
+          }
+        ];
+
+        const pad = { top: 20, right: 24, bottom: 42, left: 56 };
+        const pw = Math.max(20, w - pad.left - pad.right);
+        const ph = Math.max(20, h - pad.top - pad.bottom);
+
+        const vols = pts.map(p => p.vol);
+        const cagrs = pts.map(p => p.cagr);
+        const xMin = Math.max(0, Math.floor(Math.min(...vols) - 2));
+        const xMax = Math.ceil(Math.max(...vols) + 2.2);
+        const yMin = Math.floor(Math.min(-3, Math.min(...cagrs) - 1.5));
+        const yMax = Math.ceil(Math.max(6, Math.max(...cagrs) + 1.5));
+
+        const xOf = v => pad.left + ((v - xMin) / (xMax - xMin)) * pw;
+        const yOf = v => pad.top + ph * (1 - (v - yMin) / (yMax - yMin));
+
+        const gridCol = cssVar("--card-border");
+        const mutedCol = cssVar("--muted-foreground");
+        const fgCol = cssVar("--foreground");
+
+        // Horizontal gridlines
+        ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const yStep = yMax - yMin > 10 ? 2 : 1;
+        for (let yv = Math.ceil(yMin / yStep) * yStep; yv <= yMax; yv += yStep) {
+          const y = yOf(yv);
+          ctx.save();
+          ctx.strokeStyle = yv === 0 ? cssAlpha("--muted-foreground", 0.55) : gridCol;
+          ctx.lineWidth = yv === 0 ? 1.4 : 1;
+          ctx.setLineDash(yv === 0 ? [5, 4] : [3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(w - pad.right, y);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = mutedCol;
+          ctx.fillText((yv > 0 ? "+" : "") + yv + "%", pad.left - 8, y);
+        }
+
+        // Bottom X axis & ticks
+        ctx.strokeStyle = gridCol;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, pad.top + ph);
+        ctx.lineTo(w - pad.right, pad.top + ph);
+        ctx.stroke();
+
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        const xTicks = 5;
+        for (let i = 0; i <= xTicks; i++) {
+          const xv = xMin + (i / xTicks) * (xMax - xMin);
+          ctx.fillStyle = mutedCol;
+          ctx.fillText(xv.toFixed(0) + "%", xOf(xv), pad.top + ph + 7);
+        }
+
+        // Axis titles (12px)
+        ctx.fillStyle = mutedCol;
+        ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("Annualized Volatility (%)", pad.left + pw / 2, h - 14);
+
+        ctx.save();
+        ctx.translate(14, pad.top + ph / 2);
+        ctx.rotate(-Math.PI / 2);
+        ctx.fillText("CAGR (%)", 0, 0);
+        ctx.restore();
+
+        // Helper for 5-point star
+        function drawStar(cx, cy, spikes, outerR, innerR) {
+          let rot = (Math.PI / 2) * 3;
+          const step = Math.PI / spikes;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy - outerR);
+          for (let i = 0; i < spikes; i++) {
+            ctx.lineTo(cx + Math.cos(rot) * outerR, cy + Math.sin(rot) * outerR);
+            rot += step;
+            ctx.lineTo(cx + Math.cos(rot) * innerR, cy + Math.sin(rot) * innerR);
+            rot += step;
+          }
+          ctx.closePath();
+        }
+
+        // Compute screen positions & draw markers
+        scatterPoints = pts.map(p => ({
+          ...p,
+          px: xOf(p.vol),
+          py: yOf(p.cagr),
+          r: 6 + (Math.max(15, Math.min(100, p.tim)) / 100) * 7
+        }));
+
+        for (const p of scatterPoints) {
+          const isHover = hoveredScatterId === p.id;
+          const col = cssVar(p.token);
+          ctx.save();
+          if (p.shape === "diamond") {
+            const rad = isHover ? 13 : 11;
+            ctx.beginPath();
+            ctx.moveTo(p.px, p.py - rad);
+            ctx.lineTo(p.px + rad, p.py);
+            ctx.lineTo(p.px, p.py + rad);
+            ctx.lineTo(p.px - rad, p.py);
+            ctx.closePath();
+            ctx.fillStyle = col;
+            ctx.fill();
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = cssVar("--card");
+            ctx.stroke();
+          } else if (p.shape === "star") {
+            drawStar(p.px, p.py, 5, isHover ? 13 : 11, isHover ? 6 : 5);
+            ctx.fillStyle = col;
+            ctx.fill();
+            ctx.lineWidth = 1.8;
+            ctx.strokeStyle = cssVar("--foreground");
+            ctx.stroke();
+          } else {
+            ctx.beginPath();
+            ctx.arc(p.px, p.py, isHover ? p.r + 2.5 : p.r, 0, Math.PI * 2);
+            ctx.fillStyle = cssAlpha(p.token, isHover ? 0.95 : 0.72);
+            ctx.fill();
+            ctx.lineWidth = isHover ? 2.2 : 1.5;
+            ctx.strokeStyle = isHover ? fgCol : col;
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Draw smart non-overlapping labels
+        ctx.font = "600 12px system-ui, -apple-system, sans-serif";
+        ctx.textBaseline = "middle";
+        const placedBoxes = [];
+        const labelOrder = [...scatterPoints].sort((a, b) =>
+          (a.id === "COMPOSITE" || a.id === "GLD_BH" ? -1 : 1) - (b.id === "COMPOSITE" || b.id === "GLD_BH" ? -1 : 1)
+        );
+        for (const p of labelOrder) {
+          const tw = ctx.measureText(p.short).width;
+          const candidates = [
+            { lx: p.px + p.r + 6, ly: p.py, align: "left" },
+            { lx: p.px - p.r - 6, ly: p.py, align: "right" },
+            { lx: p.px, ly: p.py - p.r - 10, align: "center" },
+            { lx: p.px, ly: p.py + p.r + 11, align: "center" }
+          ];
+          let chosen = candidates[0];
+          for (const c of candidates) {
+            const x0 = c.align === "left" ? c.lx : c.align === "right" ? c.lx - tw : c.lx - tw / 2;
+            const x1 = x0 + tw;
+            const y0 = c.ly - 7, y1 = c.ly + 7;
+            const outOfBounds = x0 < pad.left || x1 > w - 6 || y0 < pad.top || y1 > pad.top + ph;
+            const overlaps = placedBoxes.some(b => !(x1 < b.x0 - 2 || x0 > b.x1 + 2 || y1 < b.y0 - 2 || y0 > b.y1 + 2));
+            if (!outOfBounds && !overlaps) {
+              chosen = c;
+              placedBoxes.push({ x0, x1, y0, y1 });
+              break;
+            }
+          }
+          ctx.textAlign = chosen.align;
+          ctx.fillStyle = p.id === "COMPOSITE" ? cssVar("--primary") : fgCol;
+          ctx.fillText(p.short, chosen.lx, chosen.ly);
+        }
+      }
+
+      function initScatterInteractions() {
+        const canvas = document.getElementById("scatter-canvas");
+        const tooltip = document.getElementById("scatter-tooltip");
+        const wrap = canvas.parentElement;
+
+        function findNearest(cx, cy) {
+          let best = null, bestDist = 26;
+          for (const p of scatterPoints) {
+            const d = Math.hypot(p.px - cx, p.py - cy);
+            if (d < bestDist) { bestDist = d; best = p; }
+          }
+          return best;
+        }
+
+        canvas.addEventListener("mousemove", e => {
+          const rect = canvas.getBoundingClientRect();
+          const cx = e.clientX - rect.left;
+          const cy = e.clientY - rect.top;
+          const hit = findNearest(cx, cy);
+          const nextId = hit ? hit.id : null;
+          if (nextId !== hoveredScatterId) {
+            hoveredScatterId = nextId;
+            drawRiskReturnScatter();
+          }
+          if (hit) {
+            tooltip.innerHTML = `
+              <div class="font-semibold pb-1 mb-1 border-b" style="border-color: var(--card-border); color: var(${hit.token});">${escHtml(hit.name)}</div>
+              <div class="grid grid-cols-2 gap-x-4 gap-y-1 font-mono-num text-xs">
+                <span style="color: var(--muted-foreground);">CAGR</span><span class="text-right font-bold" style="color: ${signColor(hit.cagr)};">${fmtPct(hit.cagr)}</span>
+                <span style="color: var(--muted-foreground);">Ann. Vol</span><span class="text-right">${fmtPct(hit.vol, 2, false)}</span>
+                <span style="color: var(--muted-foreground);">Sharpe</span><span class="text-right font-semibold">${fmtNum(hit.sharpe, 2)}</span>
+                <span style="color: var(--muted-foreground);">Max DD</span><span class="text-right" style="color: var(--error);">${fmtPct(hit.maxdd, 2, false)}</span>
+                <span style="color: var(--muted-foreground);">Hit Rate</span><span class="text-right">${hit.hit == null ? "—" : fmtPct(hit.hit, 1, false)}</span>
+                <span style="color: var(--muted-foreground);">In Market</span><span class="text-right">${fmtPct(hit.tim, 1, false)}</span>
+              </div>
+              ${hit.id !== "GLD_BH" ? `<div class="text-xs mt-1.5 pt-1 border-t" style="border-color: var(--card-border); color: var(--primary);">Click to open drilldown &rarr;</div>` : ""}
+            `;
+            tooltip.classList.add("visible");
+            clampTooltipPos(tooltip, wrap, cx, cy);
+          } else {
+            tooltip.classList.remove("visible");
+          }
+        });
+
+        canvas.addEventListener("mouseleave", () => {
+          hoveredScatterId = null;
+          tooltip.classList.remove("visible");
+          drawRiskReturnScatter();
+        });
+
+        canvas.addEventListener("click", e => {
+          const rect = canvas.getBoundingClientRect();
+          const hit = findNearest(e.clientX - rect.left, e.clientY - rect.top);
+          if (hit && hit.id !== "GLD_BH") openDrilldown(hit.id);
+        });
+      }
+
+      /* --- 8x8 Signal Return Correlation Heatmap --- */
+      function renderCorrelationHeatmap() {
+        const cm = DATA.signal_correlation_matrix || {};
+        const ids = Array.isArray(cm.ids) ? cm.ids : [];
+        const mat = Array.isArray(cm.matrix) ? cm.matrix : [];
+        const wrap = document.getElementById("corr-heatmap-wrap");
+        if (!ids.length) {
+          wrap.innerHTML = `<p class="text-xs" style="color: var(--muted-foreground);">Correlation matrix unavailable.</p>`;
+          return;
+        }
+
+        const headerCells = ids.map(id => `<th class="px-2 py-2 text-center font-mono-num text-xs" style="color: var(--muted-foreground);">${escHtml(SHORT_SIGNAL_NAMES[id] || id)}</th>`).join("");
+        const bodyRows = ids.map((rowId, r) => {
+          const cells = ids.map((colId, c) => {
+            const val = Number((mat[r] && mat[r][c]) ?? 0);
+            const isDiag = r === c;
+            let bg = "var(--sidebar)";
+            let txt = "var(--muted-foreground)";
+            if (!isDiag) {
+              const mag = Math.min(1, Math.abs(val));
+              const pct = Math.round(10 + mag * 46);
+              if (val > 0.05) {
+                bg = `color-mix(in srgb, var(--primary) ${pct}%, var(--card))`;
+                txt = "var(--foreground)";
+              } else if (val < -0.05) {
+                bg = `color-mix(in srgb, var(--chart-3) ${pct}%, var(--card))`;
+                txt = "var(--foreground)";
+              } else {
+                bg = "var(--card)";
+                txt = "var(--muted-foreground)";
+              }
+            }
+            return `
+              <td class="p-1.5 text-center font-mono-num text-xs font-semibold cursor-default transition-transform"
+                  data-corr-r="${r}" data-corr-c="${c}" data-corr-v="${val.toFixed(3)}"
+                  style="background: ${bg}; color: ${txt}; border: 1px solid var(--card-border); min-width: 68px;">
+                ${val > 0 && !isDiag ? "+" : ""}${val.toFixed(2)}
+              </td>
+            `;
+          }).join("");
+
+          return `
+            <tr>
+              <th class="px-2.5 py-2 text-left font-semibold text-xs whitespace-nowrap sticky-col" style="background: var(--sidebar); border: 1px solid var(--card-border); color: var(--foreground);">
+                ${escHtml(SHORT_SIGNAL_NAMES[rowId] || rowId)}
+              </th>
+              ${cells}
+            </tr>
+          `;
+        }).join("");
+
+        wrap.innerHTML = `
+          <table class="w-full border-collapse">
+            <thead>
+              <tr>
+                <th class="px-2.5 py-2 text-left text-xs sticky-col" style="background: var(--sidebar); color: var(--muted-foreground); border: 1px solid var(--card-border);">Signal Pair</th>
+                ${headerCells}
+              </tr>
+            </thead>
+            <tbody>${bodyRows}</tbody>
+          </table>
+        `;
+
+        const tooltip = document.getElementById("corr-tooltip");
+        const container = document.getElementById("tab-panel-corr");
+        wrap.querySelectorAll("td[data-corr-r]").forEach(td => {
+          td.addEventListener("mousemove", e => {
+            const r = Number(td.getAttribute("data-corr-r"));
+            const c = Number(td.getAttribute("data-corr-c"));
+            const v = Number(td.getAttribute("data-corr-v"));
+            const s1 = SIGNAL_MAP[ids[r]] || { name: ids[r] };
+            const s2 = SIGNAL_MAP[ids[c]] || { name: ids[c] };
+            const interp = r === c ? "Self correlation" : v < -0.2 ? "Strong diversifier (inverse)" : v < 0.2 ? "Low correlation (orthogonal)" : v < 0.5 ? "Moderate co-movement" : "High co-movement";
+            tooltip.innerHTML = `
+              <div class="font-semibold text-xs" style="color: var(--foreground);">${escHtml(s1.name)}</div>
+              <div class="text-xs mb-1" style="color: var(--muted-foreground);">&times; ${escHtml(s2.name)}</div>
+              <div class="font-mono-num text-sm font-bold" style="color: ${v < 0 ? "var(--chart-3)" : "var(--primary)"};">r = ${v > 0 ? "+" : ""}${v.toFixed(3)}</div>
+              <div class="text-xs mt-0.5" style="color: var(--muted-foreground);">${interp}</div>
+            `;
+            tooltip.classList.add("visible");
+            const rect = container.getBoundingClientRect();
+            clampTooltipPos(tooltip, container, e.clientX - rect.left, e.clientY - rect.top);
+          });
+          td.addEventListener("mouseleave", () => tooltip.classList.remove("visible"));
+        });
+      }
+
+      /* --- Reusable Monthly Returns Heatmap Renderer --- */
+      const MONTH_KEYS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
+      const MONTH_LABELS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+
+      function buildMonthlyHeatmapHtml(monthlyObj) {
+        if (!monthlyObj || !Object.keys(monthlyObj).length) {
+          return `<p class="text-xs" style="color: var(--muted-foreground);">No monthly returns available.</p>`;
+        }
+        const years = Object.keys(monthlyObj).sort((a, b) => Number(b) - Number(a));
+        const rowsHtml = years.map(yr => {
+          const row = monthlyObj[yr] || {};
+          const mCells = MONTH_KEYS.map(mk => {
+            const v = row[mk];
+            if (v == null || !isFinite(Number(v))) {
+              return `<td class="px-1.5 py-1.5 text-center font-mono-num text-xs" style="color: var(--muted-foreground); border: 1px solid var(--card-border);">—</td>`;
+            }
+            const n = Number(v);
+            const intensity = Math.min(48, Math.round(10 + Math.min(Math.abs(n), 12) * 3.1));
+            const bg = n > 0
+              ? `color-mix(in srgb, var(--success) ${intensity}%, var(--card))`
+              : n < 0
+                ? `color-mix(in srgb, var(--error) ${intensity}%, var(--card))`
+                : "var(--card)";
+            return `<td class="px-1.5 py-1.5 text-center font-mono-num text-xs font-semibold" style="background: ${bg}; color: var(--foreground); border: 1px solid var(--card-border);">${n > 0 ? "+" : ""}${n.toFixed(1)}</td>`;
+          }).join("");
+
+          const ytd = row.ytd;
+          const ytdStr = ytd == null || !isFinite(Number(ytd)) ? "—" : (Number(ytd) > 0 ? "+" : "") + Number(ytd).toFixed(1) + "%";
+          return `
+            <tr>
+              <th class="px-2.5 py-1.5 text-left font-mono-num text-xs font-bold sticky-col" style="background: var(--sidebar); color: var(--foreground); border: 1px solid var(--card-border);">${escHtml(yr)}</th>
+              ${mCells}
+              <td class="px-2 py-1.5 text-right font-mono-num text-xs font-bold" style="background: var(--sidebar); color: ${signColor(ytd)}; border: 1px solid var(--card-border);">${ytdStr}</td>
+            </tr>
+          `;
+        }).join("");
+
+        return `
+          <table class="w-full border-collapse">
+            <thead>
+              <tr>
+                <th class="px-2.5 py-1.5 text-left text-xs sticky-col" style="background: var(--sidebar); color: var(--muted-foreground); border: 1px solid var(--card-border);">Year</th>
+                ${MONTH_LABELS.map(m => `<th class="px-1.5 py-1.5 text-center text-xs" style="background: var(--sidebar); color: var(--muted-foreground); border: 1px solid var(--card-border);">${m}</th>`).join("")}
+                <th class="px-2 py-1.5 text-right text-xs" style="background: var(--sidebar); color: var(--primary); border: 1px solid var(--card-border);">YTD</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+      }
+
+      function initPortfolioAnalyticsTabs() {
+        const btnCorr = document.getElementById("tab-btn-corr");
+        const btnMon = document.getElementById("tab-btn-monthly");
+        const panelCorr = document.getElementById("tab-panel-corr");
+        const panelMon = document.getElementById("tab-panel-monthly");
+        const sel = document.getElementById("main-monthly-select");
+        const titleEl = document.getElementById("matrix-section-title");
+
+        sel.innerHTML = [
+          `<option value="COMPOSITE">Composite Gold TAA</option>`,
+          `<option value="GLD_BH">GLD Buy &amp; Hold Benchmark</option>`,
+          ...SIGNALS.map(s => `<option value="${escHtml(s.id)}">${escHtml(s.name)}</option>`)
+        ].join("");
+
+        function renderSelectedMonthly() {
+          const val = sel.value;
+          const obj = val === "COMPOSITE"
+            ? COMPOSITE.monthly_returns
+            : val === "GLD_BH"
+              ? BENCHMARK.monthly_returns
+              : (SIGNAL_MAP[val] && SIGNAL_MAP[val].monthly_returns);
+          document.getElementById("main-monthly-heatmap-wrap").innerHTML = buildMonthlyHeatmapHtml(obj);
+        }
+
+        sel.addEventListener("change", renderSelectedMonthly);
+        renderSelectedMonthly();
+
+        btnCorr.addEventListener("click", () => {
+          btnCorr.classList.add("active");
+          btnMon.classList.remove("active");
+          panelCorr.classList.remove("hidden");
+          panelMon.classList.add("hidden");
+          sel.classList.add("hidden");
+          titleEl.textContent = "8\u00D78 Signal Correlation Matrix";
+        });
+
+        btnMon.addEventListener("click", () => {
+          btnMon.classList.add("active");
+          btnCorr.classList.remove("active");
+          panelMon.classList.remove("hidden");
+          panelCorr.classList.add("hidden");
+          sel.classList.remove("hidden");
+          titleEl.textContent = "Calendar Monthly Returns Heatmap (%)";
+        });
+      }
+
+      /* =====================================================================
+         7. VIEW 5: PER-INDICATOR DRILLDOWN MODAL (DUAL-PANEL 5Y CHARTS)
+         ===================================================================== */
+      const DRILLDOWN_IDS = [...SIGNALS.map(s => s.id), "COMPOSITE"];
+      const modalState = {
+        openId: null,
+        tf: "5Y",
+        hoverIdx: null
+      };
+
+      const PRICE_OVERLAY_CONFIG = {
+        TREND_MA_CROSS: [
+          { key: "sma50", label: "SMA50", token: "--chart-3", dash: [] },
+          { key: "sma200", label: "SMA200", token: "--chart-5", dash: [5, 3] }
+        ],
+        TSMOM_BREAKOUT: [
+          { key: "h55", label: "55D High", token: "--success", dash: [4, 3] },
+          { key: "l20", label: "20D Low", token: "--error", dash: [4, 3] }
+        ],
+        RSI_REGIME: [
+          { key: "sma200", label: "SMA200", token: "--chart-3", dash: [] },
+          { key: "sma200_95", label: "0.95\u00D7SMA200", token: "--warning", dash: [4, 4] }
+        ],
+        ZSCORE_BBANDS: [
+          { key: "sma20", label: "SMA20", token: "--chart-2", dash: [] },
+          { key: "upper_2s", label: "+2\u03C3 Band", token: "--error", dash: [4, 3] },
+          { key: "lower_2s", label: "-2\u03C3 Band", token: "--success", dash: [4, 3] }
+        ],
+        SAFE_HAVEN_STRESS: [
+          { key: "gld_sma50", label: "GLD SMA50", token: "--chart-3", dash: [5, 3] }
+        ]
+      };
+
+      function getDrilldownEntity(id) {
+        if (id === "COMPOSITE") {
+          const sh = COMPOSITE.score_history_5y || {};
+          return {
+            id: "COMPOSITE",
+            name: "Composite Gold TAA Score",
+            pillar: "Composite Portfolio",
+            mandate: "TAA",
+            description: "Equal-weighted 8-signal composite tactical allocation model mapping net breadth (-1.0 to +1.0) into 5 institutional exposure tiers (+100%, +50%, 0%, -25%, -50%).",
+            formula_summary: "Score = Mean(s_1..s_8); Tiers: >= +0.375 (+100%), >= +0.125 (+50%), Neutral (0%), <= -0.125 (-25%), <= -0.375 (-50%).",
+            indicator_label: "Composite TAA Score",
+            indicator_unit: "level",
+            metrics: { ...(COMPOSITE.metrics || {}), current_indicator_value: COMPOSITE.score },
+            monthly_returns: COMPOSITE.monthly_returns || {},
+            recent_trades: COMPOSITE.recent_trades || [],
+            open_trade: COMPOSITE.open_trade || null,
+            indicator_history: {
+              dates: sh.dates || [],
+              gld_close: sh.gld_close || [],
+              indicator: sh.score || [],
+              state: (sh.weight || []).map(w => w > 0 ? 1 : w < 0 ? -1 : 0),
+              secondary: {},
+              thresholds: { strong_ow: 0.375, ow: 0.125, uw: -0.125, strong_uw: -0.375 },
+              markers: (sh.markers || []).map(m => ({
+                date: m.date,
+                action: m.action,
+                state: m.regime,
+                price: m.price,
+                indicator: m.score
+              }))
+            }
+          };
+        }
+        return SIGNAL_MAP[id] || null;
+      }
+
+      function openDrilldown(id) {
+        const entity = getDrilldownEntity(id);
+        if (!entity) return;
+        modalState.openId = id;
+        modalState.hoverIdx = null;
+
+        const m = entity.metrics || {};
+        document.getElementById("modal-title").textContent = entity.name;
+        document.getElementById("modal-pillar-pill").innerHTML =
+          id === "COMPOSITE"
+            ? `<span class="badge-action badge-gold">8-SIGNAL COMPOSITE</span>`
+            : renderPillarPill(entity.pillar, false);
+        document.getElementById("modal-mandate-tag").innerHTML = renderMandateTag(entity.mandate);
+        document.getElementById("modal-live-badges").innerHTML = `
+          ${renderStanceChip(m.current_stance_label)}
+          ${renderActionBadge(m.current_action)}
+          <span class="text-xs font-mono-num" style="color: var(--muted-foreground);">Last Flip: <strong style="color: var(--foreground);">${escHtml(m.last_signal_date || "—")}</strong> ${m.days_since_last_signal != null ? `(${m.days_since_last_signal}d ago)` : ""}</span>
+        `;
+
+        document.getElementById("modal-description").textContent = entity.description || "";
+        document.getElementById("modal-formula").textContent = entity.formula_summary || "";
+        document.getElementById("modal-ind-label").textContent = entity.indicator_label || "Indicator";
+        document.getElementById("modal-ind-value").textContent =
+          id === "COMPOSITE"
+            ? fmtNum(m.current_indicator_value, 3, true)
+            : fmtIndicator(m.current_indicator_value, entity.indicator_unit);
+        document.getElementById("modal-lower-title").textContent = entity.indicator_label || "Indicator";
+
+        // Threshold legend
+        const thresh = (entity.indicator_history && entity.indicator_history.thresholds) || {};
+        document.getElementById("modal-threshold-legend").textContent = Object.entries(thresh)
+          .map(([k, v]) => `${k.replace(/_/g, " ")}: ${fmtIndicatorCompact(v, entity.indicator_unit)}`)
+          .join(" \u00B7 ");
+
+        // Price overlay legend
+        const overlays = PRICE_OVERLAY_CONFIG[id] || [];
+        document.getElementById("modal-chart-legend").innerHTML = [
+          `<span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5" style="background: var(--foreground);"></span>GLD Close</span>`,
+          `<span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm" style="background: color-mix(in srgb, var(--success) 25%, transparent);"></span>Long Band</span>`,
+          `<span class="inline-flex items-center gap-1.5"><span class="w-3 h-2.5 rounded-sm" style="background: color-mix(in srgb, var(--error) 25%, transparent);"></span>Short Band</span>`,
+          ...overlays.map(ov => `<span class="inline-flex items-center gap-1.5"><span class="w-3 h-0.5" style="background: var(${ov.token});"></span>${escHtml(ov.label)}</span>`)
+        ].join("");
+
+        // 16-Metric Backtest Scorecard Grid
+        const cards16 = [
+          { label: "Hit Rate", val: fmtPct(m.hit_rate_pct, 2, false), color: Number(m.hit_rate_pct) >= 50 ? "var(--success)" : "var(--foreground)" },
+          { label: "Dir. Accuracy", val: fmtPct(m.directional_accuracy_pct, 2, false), color: "var(--foreground)" },
+          { label: "Total Return", val: fmtPct(m.total_return_pct, 2, true), color: signColor(m.total_return_pct) },
+          { label: "CAGR", val: fmtPct(m.cagr_pct, 2, true), color: signColor(m.cagr_pct) },
+          { label: "Ann. Volatility", val: fmtPct(m.ann_vol_pct, 2, false), color: "var(--foreground)" },
+          { label: "Sharpe Ratio", val: fmtNum(m.sharpe_ratio, 2), color: signColor(m.sharpe_ratio) },
+          { label: "Sortino Ratio", val: fmtNum(m.sortino_ratio, 2), color: signColor(m.sortino_ratio) },
+          { label: "Max Drawdown", val: fmtPct(m.max_drawdown_pct, 2, false), color: "var(--error)" },
+          { label: "Calmar Ratio", val: fmtNum(m.calmar_ratio, 2), color: "var(--foreground)" },
+          { label: "Profit Factor", val: fmtNum(m.profit_factor, 2), color: Number(m.profit_factor) >= 1 ? "var(--success)" : "var(--error)" },
+          { label: "Avg Win", val: fmtPct(m.avg_win_pct, 2, true), color: "var(--success)" },
+          { label: "Avg Loss", val: fmtPct(m.avg_loss_pct, 2, true), color: "var(--error)" },
+          { label: "Avg Hold Days", val: fmtNum(m.avg_holding_days, 1) + "d", color: "var(--foreground)" },
+          { label: "Completed Trades", val: `${m.total_completed_trades ?? 0} (${m.winning_trades ?? 0}W/${m.losing_trades ?? 0}L)`, color: "var(--foreground)" },
+          { label: "Time in Market", val: fmtPct(m.time_in_market_pct, 1, false), color: "var(--foreground)" },
+          { label: "Current Indicator", val: id === "COMPOSITE" ? fmtNum(m.current_indicator_value, 3, true) : fmtIndicator(m.current_indicator_value, entity.indicator_unit), color: "var(--primary)" }
+        ];
+
+        document.getElementById("modal-scorecard-grid").innerHTML = cards16.map(c => `
+          <div class="surface-sub px-3 py-2.5">
+            <div class="text-xs" style="color: var(--muted-foreground);">${escHtml(c.label)}</div>
+            <div class="font-mono-num text-sm sm:text-base font-bold mt-0.5" style="color: ${c.color};">${escHtml(c.val)}</div>
+          </div>
+        `).join("");
+
+        // Monthly Returns Heatmap
+        document.getElementById("modal-monthly-wrap").innerHTML = buildMonthlyHeatmapHtml(entity.monthly_returns);
+
+        // Recent Trade Log (Open Trade + Last 15 Completed)
+        const trades = Array.isArray(entity.recent_trades) ? entity.recent_trades : [];
+        const ot = entity.open_trade;
+        document.getElementById("modal-trades-summary").textContent =
+          `${ot ? "1 open + " : ""}${trades.length} recent completed trades`;
+
+        let tradesHtml = "";
+        if (ot) {
+          tradesHtml += `
+            <tr style="background: color-mix(in srgb, var(--primary) 10%, var(--card));">
+              <td class="font-mono-num font-semibold">${escHtml(ot.entry_date)}</td>
+              <td class="font-mono-num" style="color: var(--primary);">OPEN (${escHtml(ot.current_date)})</td>
+              <td class="text-center">${renderStanceChip(ot.direction)}</td>
+              <td class="text-right font-mono-num">${fmtPrice(ot.entry_price)}</td>
+              <td class="text-right font-mono-num">${fmtPrice(ot.current_price)}</td>
+              <td class="text-right font-mono-num font-bold" style="color: ${signColor(ot.unrealized_return_pct)};">${fmtPct(ot.unrealized_return_pct)}</td>
+              <td class="text-right font-mono-num">${ot.holding_days}d</td>
+              <td class="text-center"><span class="badge-action badge-gold">OPEN</span></td>
+            </tr>
+          `;
+        }
+        tradesHtml += trades.map(tr => {
+          const isWin = tr.outcome === "WIN" || Number(tr.net_return_pct) > 0;
+          return `
+            <tr>
+              <td class="font-mono-num">${escHtml(tr.entry_date)}</td>
+              <td class="font-mono-num">${escHtml(tr.exit_date)}</td>
+              <td class="text-center">${renderStanceChip(tr.direction)}</td>
+              <td class="text-right font-mono-num">${fmtPrice(tr.entry_price)}</td>
+              <td class="text-right font-mono-num">${fmtPrice(tr.exit_price)}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: ${signColor(tr.net_return_pct)};">${fmtPct(tr.net_return_pct)}</td>
+              <td class="text-right font-mono-num">${tr.holding_days}d</td>
+              <td class="text-center"><span class="badge-action ${isWin ? "badge-buy" : "badge-sell"}">${escHtml(tr.outcome || (isWin ? "WIN" : "LOSS"))}</span></td>
+            </tr>
+          `;
+        }).join("");
+
+        document.getElementById("modal-trades-tbody").innerHTML = tradesHtml || `<tr><td colspan="8" class="text-center py-4 text-xs" style="color: var(--muted-foreground);">No trades recorded.</td></tr>`;
+
+        // Show modal & draw synchronized charts
+        const modal = document.getElementById("drilldown-modal");
+        modal.classList.add("open");
+        document.body.style.overflow = "hidden";
+        document.getElementById("modal-scroll-body").scrollTop = 0;
+
+        requestAnimationFrame(() => drawModalCharts());
+      }
+
+      function closeDrilldown() {
+        modalState.openId = null;
+        modalState.hoverIdx = null;
+        document.getElementById("drilldown-modal").classList.remove("open");
+        document.getElementById("modal-tooltip").classList.remove("visible");
+        document.body.style.overflow = "";
+      }
+
+      function stepDrilldown(delta) {
+        if (!modalState.openId) return;
+        const idx = DRILLDOWN_IDS.indexOf(modalState.openId);
+        const next = (idx + delta + DRILLDOWN_IDS.length) % DRILLDOWN_IDS.length;
+        openDrilldown(DRILLDOWN_IDS[next]);
+      }
+
+      function drawModalCharts() {
+        if (!modalState.openId) return;
+        const entity = getDrilldownEntity(modalState.openId);
+        if (!entity || !entity.indicator_history) return;
+        const ih = entity.indicator_history;
+        const fullDates = ih.dates || [];
+        if (!fullDates.length) return;
+
+        const barsMap = { "1Y": 252, "3Y": 756, "5Y": fullDates.length };
+        const startIdx = Math.max(0, fullDates.length - (barsMap[modalState.tf] || fullDates.length));
+        const dates = fullDates.slice(startIdx);
+        const prices = (ih.gld_close || []).slice(startIdx);
+        const indVals = (ih.indicator || []).slice(startIdx);
+        const states = (ih.state || []).slice(startIdx);
+        const N = dates.length;
+        const dateToIdx = new Map(dates.map((d, i) => [d, i]));
+
+        const markers = (ih.markers || [])
+          .filter(mk => dateToIdx.has(mk.date))
+          .map(mk => ({ ...mk, idx: dateToIdx.get(mk.date) }));
+        const markerByIdx = new Map(markers.map(mk => [mk.idx, mk]));
+
+        const overlays = (PRICE_OVERLAY_CONFIG[entity.id] || []).map(cfg => ({
+          ...cfg,
+          values: (ih.secondary && ih.secondary[cfg.key]) ? ih.secondary[cfg.key].slice(startIdx) : []
+        })).filter(ov => ov.values.length === N);
+
+        const gridCol = cssVar("--card-border");
+        const mutedCol = cssVar("--muted-foreground");
+        const fgCol = cssVar("--foreground");
+
+        /* --- UPPER PANEL: GLD PRICE + REGIME BANDS + OVERLAYS + MARKERS --- */
+        const pCanvas = document.getElementById("modal-price-canvas");
+        const { ctx, w, h } = setupHiDpiCanvas(pCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { top: 14, right: 20, bottom: 22, left: 64 };
+        const pw = Math.max(20, w - pad.left - pad.right);
+        const ph = Math.max(20, h - pad.top - pad.bottom);
+
+        let pMin = Infinity, pMax = -Infinity;
+        for (const v of prices) { if (v != null && isFinite(v)) { if (v < pMin) pMin = v; if (v > pMax) pMax = v; } }
+        for (const ov of overlays) {
+          for (const v of ov.values) { if (v != null && isFinite(v)) { if (v < pMin) pMin = v; if (v > pMax) pMax = v; } }
+        }
+        const pSpan = Math.max(1, pMax - pMin);
+        pMin -= pSpan * 0.08;
+        pMax += pSpan * 0.08;
+
+        const xOf = idx => pad.left + (N > 1 ? (idx / (N - 1)) * pw : 0);
+        const pyOf = v => pad.top + ph * (1 - (v - pMin) / (pMax - pMin));
+
+        // Shaded regime background bands (Long = emerald tint, Short = ruby tint)
+        const longBandCol = cssAlpha("--success", 0.11);
+        const shortBandCol = cssAlpha("--error", 0.11);
+        let runStart = 0;
+        for (let i = 1; i <= N; i++) {
+          if (i === N || states[i] !== states[runStart]) {
+            const st = states[runStart];
+            if (st === 1 || st === -1) {
+              const x0 = xOf(runStart);
+              const x1 = xOf(Math.min(N - 1, i));
+              ctx.fillStyle = st === 1 ? longBandCol : shortBandCol;
+              ctx.fillRect(x0, pad.top, Math.max(1, x1 - x0), ph);
+            }
+            runStart = i;
+          }
+        }
+
+        // Horizontal gridlines & Y ticks
+        ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        for (let i = 0; i <= 4; i++) {
+          const val = pMin + (i / 4) * (pMax - pMin);
+          const y = pyOf(val);
+          ctx.save();
+          ctx.strokeStyle = gridCol;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(w - pad.right, y);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = mutedCol;
+          ctx.fillText("$" + Math.round(val), pad.left - 8, y);
+        }
+
+        // Price-space secondary overlays
+        for (const ov of overlays) {
+          ctx.save();
+          ctx.strokeStyle = cssAlpha(ov.token, 0.72);
+          ctx.lineWidth = 1.3;
+          ctx.setLineDash(ov.dash);
+          ctx.beginPath();
+          let started = false;
+          for (let i = 0; i < N; i++) {
+            const v = ov.values[i];
+            if (v == null || !isFinite(v)) { started = false; continue; }
+            if (!started) { ctx.moveTo(xOf(i), pyOf(v)); started = true; } else { ctx.lineTo(xOf(i), pyOf(v)); }
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // GLD Close price line
+        ctx.save();
+        ctx.strokeStyle = fgCol;
+        ctx.lineWidth = 2.0;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          const v = prices[i];
+          if (i === 0) ctx.moveTo(xOf(i), pyOf(v)); else ctx.lineTo(xOf(i), pyOf(v));
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        // Crisp Event Markers: BUY ▲, SELL ▼, EXIT ◆
+        for (const mk of markers) {
+          const mx = xOf(mk.idx);
+          const my = pyOf(prices[mk.idx]);
+          ctx.save();
+          ctx.lineWidth = 1.2;
+          ctx.strokeStyle = cssVar("--card");
+          if (mk.action === "BUY") {
+            ctx.fillStyle = cssVar("--success");
+            ctx.beginPath();
+            ctx.moveTo(mx, my - 7);
+            ctx.lineTo(mx + 5.5, my + 4);
+            ctx.lineTo(mx - 5.5, my + 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else if (mk.action === "SELL") {
+            ctx.fillStyle = cssVar("--error");
+            ctx.beginPath();
+            ctx.moveTo(mx, my + 7);
+            ctx.lineTo(mx + 5.5, my - 4);
+            ctx.lineTo(mx - 5.5, my - 4);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = cssVar("--warning");
+            ctx.beginPath();
+            ctx.moveTo(mx, my - 5.5);
+            ctx.lineTo(mx + 5.5, my);
+            ctx.lineTo(mx, my + 5.5);
+            ctx.lineTo(mx - 5.5, my);
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
+        // Hover crosshair on upper panel
+        if (modalState.hoverIdx != null && modalState.hoverIdx >= 0 && modalState.hoverIdx < N) {
+          const hx = xOf(modalState.hoverIdx);
+          ctx.save();
+          ctx.strokeStyle = mutedCol;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hx, pad.top);
+          ctx.lineTo(hx, pad.top + ph);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.beginPath();
+          ctx.arc(hx, pyOf(prices[modalState.hoverIdx]), 4.2, 0, Math.PI * 2);
+          ctx.fillStyle = cssVar("--primary");
+          ctx.fill();
+        }
+
+        /* --- LOWER PANEL: PRIMARY INDICATOR + THRESHOLD REFERENCE LINES --- */
+        const iCanvas = document.getElementById("modal-ind-canvas");
+        const { ctx: ictx, w: iw, h: ihh } = setupHiDpiCanvas(iCanvas);
+        ictx.clearRect(0, 0, iw, ihh);
+
+        const ipad = { top: 12, right: 20, bottom: 24, left: 64 };
+        const ipw = Math.max(20, iw - ipad.left - ipad.right);
+        const iph = Math.max(20, ihh - ipad.top - ipad.bottom);
+
+        const thresholds = ih.thresholds || {};
+        const vixSma = entity.id === "SAFE_HAVEN_STRESS" && ih.secondary && ih.secondary.vix_sma20
+          ? ih.secondary.vix_sma20.slice(startIdx)
+          : null;
+
+        let iMin = Infinity, iMax = -Infinity;
+        for (const v of indVals) { if (v != null && isFinite(v)) { if (v < iMin) iMin = v; if (v > iMax) iMax = v; } }
+        for (const tv of Object.values(thresholds)) { if (tv != null && isFinite(tv)) { if (tv < iMin) iMin = tv; if (tv > iMax) iMax = tv; } }
+        if (!isFinite(iMin) || iMin === iMax) { iMin = -1; iMax = 1; }
+        const iSpan = Math.max(0.01, iMax - iMin);
+        iMin -= iSpan * 0.12;
+        iMax += iSpan * 0.12;
+
+        const ixOf = idx => ipad.left + (N > 1 ? (idx / (N - 1)) * ipw : 0);
+        const iyOf = v => ipad.top + iph * (1 - (v - iMin) / (iMax - iMin));
+
+        // Gridlines & Y ticks
+        ictx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ictx.textAlign = "right";
+        ictx.textBaseline = "middle";
+        for (let i = 0; i <= 3; i++) {
+          const val = iMin + (i / 3) * (iMax - iMin);
+          const y = iyOf(val);
+          ictx.save();
+          ictx.strokeStyle = gridCol;
+          ictx.lineWidth = 1;
+          ictx.setLineDash([3, 3]);
+          ictx.beginPath();
+          ictx.moveTo(ipad.left, y);
+          ictx.lineTo(iw - ipad.right, y);
+          ictx.stroke();
+          ictx.restore();
+          ictx.fillStyle = mutedCol;
+          ictx.fillText(fmtIndicatorCompact(val, entity.indicator_unit), ipad.left - 8, y);
+        }
+
+        // Threshold dashed reference lines
+        Object.entries(thresholds).forEach(([tk, tv]) => {
+          if (tv == null || !isFinite(tv)) return;
+          const y = iyOf(tv);
+          let tCol = cssAlpha("--muted-foreground", 0.55);
+          if (tk.includes("buy") || tk.includes("ow")) tCol = cssAlpha("--success", 0.7);
+          else if (tk.includes("sell") || tk.includes("stop") || tk.includes("uw") || tk.includes("overbought")) tCol = cssAlpha("--error", 0.7);
+          else if (tk.includes("vix")) tCol = cssAlpha("--warning", 0.7);
+          ictx.save();
+          ictx.strokeStyle = tCol;
+          ictx.lineWidth = 1.25;
+          ictx.setLineDash([4, 4]);
+          ictx.beginPath();
+          ictx.moveTo(ipad.left, y);
+          ictx.lineTo(iw - ipad.right, y);
+          ictx.stroke();
+          ictx.restore();
+        });
+
+        // Secondary indicator line (e.g. VIX SMA20)
+        if (vixSma && vixSma.length === N) {
+          ictx.save();
+          ictx.strokeStyle = cssAlpha("--chart-5", 0.75);
+          ictx.lineWidth = 1.35;
+          ictx.setLineDash([4, 3]);
+          ictx.beginPath();
+          let started = false;
+          for (let i = 0; i < N; i++) {
+            const v = vixSma[i];
+            if (v == null || !isFinite(v)) { started = false; continue; }
+            if (!started) { ictx.moveTo(ixOf(i), iyOf(v)); started = true; } else { ictx.lineTo(ixOf(i), iyOf(v)); }
+          }
+          ictx.stroke();
+          ictx.restore();
+        }
+
+        // Primary indicator curve
+        const indTok = entity.id === "COMPOSITE" ? "--chart-1" : pillarToken(entity.pillar);
+        ictx.save();
+        ictx.strokeStyle = cssVar(indTok);
+        ictx.lineWidth = 2.0;
+        ictx.lineJoin = "round";
+        ictx.beginPath();
+        let started = false;
+        for (let i = 0; i < N; i++) {
+          const v = indVals[i];
+          if (v == null || !isFinite(v)) { started = false; continue; }
+          if (!started) { ictx.moveTo(ixOf(i), iyOf(v)); started = true; } else { ictx.lineTo(ixOf(i), iyOf(v)); }
+        }
+        ictx.stroke();
+        ictx.restore();
+
+        // X-axis date ticks
+        const xTicks = iw < 480 ? 4 : 6;
+        ictx.textAlign = "center";
+        ictx.textBaseline = "top";
+        ictx.fillStyle = mutedCol;
+        for (let i = 0; i < xTicks; i++) {
+          const idx = Math.round((i / Math.max(1, xTicks - 1)) * (N - 1));
+          const lbl = modalState.tf === "1Y" ? dates[idx].slice(0, 7) : dates[idx].slice(0, 4);
+          ictx.fillText(lbl, ixOf(idx), ipad.top + iph + 6);
+        }
+
+        // Hover crosshair on lower panel
+        if (modalState.hoverIdx != null && modalState.hoverIdx >= 0 && modalState.hoverIdx < N) {
+          const hx = ixOf(modalState.hoverIdx);
+          ictx.save();
+          ictx.strokeStyle = mutedCol;
+          ictx.lineWidth = 1;
+          ictx.setLineDash([4, 3]);
+          ictx.beginPath();
+          ictx.moveTo(hx, ipad.top);
+          ictx.lineTo(hx, ipad.top + iph);
+          ictx.stroke();
+          ictx.restore();
+
+          const iv = indVals[modalState.hoverIdx];
+          if (iv != null && isFinite(iv)) {
+            ictx.beginPath();
+            ictx.arc(hx, iyOf(iv), 4.0, 0, Math.PI * 2);
+            ictx.fillStyle = cssVar(indTok);
+            ictx.fill();
+          }
+        }
+
+        const metaObj = { pad, pw, N, dates, prices, indVals, states, markerByIdx, entity };
+        pCanvas._meta = metaObj;
+        iCanvas._meta = { ...metaObj, pad: ipad, pw: ipw };
+      }
+
+      function initModalInteractions() {
+        const modal = document.getElementById("drilldown-modal");
+        modal.addEventListener("click", closeDrilldown);
+        document.getElementById("modal-close-btn").addEventListener("click", closeDrilldown);
+        document.getElementById("modal-prev-btn").addEventListener("click", () => stepDrilldown(-1));
+        document.getElementById("modal-next-btn").addEventListener("click", () => stepDrilldown(1));
+
+        document.addEventListener("keydown", e => {
+          if (!modalState.openId) return;
+          if (e.key === "Escape") closeDrilldown();
+          else if (e.key === "ArrowLeft") stepDrilldown(-1);
+          else if (e.key === "ArrowRight") stepDrilldown(1);
+        });
+
+        document.querySelectorAll("#modal-tf-group [data-mtf]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            modalState.tf = btn.getAttribute("data-mtf");
+            modalState.hoverIdx = null;
+            document.querySelectorAll("#modal-tf-group [data-mtf]").forEach(b => b.classList.toggle("active", b === btn));
+            drawModalCharts();
+          });
+        });
+
+        const wrap = document.getElementById("modal-charts-wrap");
+        const tooltip = document.getElementById("modal-tooltip");
+        const canvases = [document.getElementById("modal-price-canvas"), document.getElementById("modal-ind-canvas")];
+
+        function handleMove(canvas, clientX, clientY) {
+          const m = canvas._meta;
+          if (!m || !m.N) return;
+          const rect = canvas.getBoundingClientRect();
+          const x = clientX - rect.left;
+          const frac = Math.max(0, Math.min(1, (x - m.pad.left) / m.pw));
+          const idx = Math.round(frac * (m.N - 1));
+          modalState.hoverIdx = idx;
+          drawModalCharts();
+
+          const st = m.states[idx];
+          const stanceStr = st === 1 ? "LONG" : st === -1 ? "SHORT" : "FLAT";
+          const mk = m.markerByIdx.get(idx);
+          const indTxt = m.entity.id === "COMPOSITE"
+            ? fmtNum(m.indVals[idx], 3, true)
+            : fmtIndicator(m.indVals[idx], m.entity.indicator_unit);
+
+          tooltip.innerHTML = `
+            <div class="font-mono-num font-bold pb-1 mb-1 border-b flex items-center justify-between gap-2" style="border-color: var(--card-border); color: var(--primary);">
+              <span>${escHtml(m.dates[idx])}</span>
+              ${renderStanceChip(stanceStr)}
+            </div>
+            <div class="grid grid-cols-2 gap-x-3 gap-y-1 font-mono-num text-xs">
+              <span style="color: var(--muted-foreground);">GLD Close</span>
+              <span class="text-right font-semibold">${fmtPrice(m.prices[idx])}</span>
+              <span style="color: var(--muted-foreground);">${escHtml(m.entity.indicator_label)}</span>
+              <span class="text-right font-semibold" style="color: var(--primary);">${escHtml(indTxt)}</span>
+            </div>
+            ${mk ? `<div class="mt-1.5 pt-1.5 border-t flex items-center justify-between text-xs" style="border-color: var(--card-border);"><span style="color: var(--muted-foreground);">Event Triggered</span>${renderActionBadge(mk.action)}</div>` : ""}
+          `;
+          tooltip.classList.add("visible");
+          const wrect = wrap.getBoundingClientRect();
+          clampTooltipPos(tooltip, wrap, clientX - wrect.left, clientY - wrect.top);
+        }
+
+        function handleLeave() {
+          modalState.hoverIdx = null;
+          tooltip.classList.remove("visible");
+          drawModalCharts();
+        }
+
+        canvases.forEach(c => {
+          c.addEventListener("mousemove", e => handleMove(c, e.clientX, e.clientY));
+          c.addEventListener("mouseleave", handleLeave);
+          c.addEventListener("touchmove", e => {
+            if (e.touches && e.touches[0]) handleMove(c, e.touches[0].clientX, e.touches[0].clientY);
+          }, { passive: true });
+          c.addEventListener("touchend", handleLeave);
+        });
+      }
+
+      /* =====================================================================
+         8. VIEW 6: AUTOMATION SCHEDULE, ALERT HISTORY & DATA QUALITY FOOTER
+         ===================================================================== */
+      function renderAutomationAndHistory() {
+        document.getElementById("sched-recipient-1").textContent = META.recipient_email || "configured recipient";
+
+        const events = Array.isArray(LATEST_ALERTS.recent_signal_events) ? LATEST_ALERTS.recent_signal_events : [];
+        document.getElementById("alert-events-count").textContent = events.length;
+        document.getElementById("alert-dispatched-count").textContent = ALERT_HISTORY.length;
+
+        const tbody = document.getElementById("recent-events-tbody");
+        tbody.innerHTML = events.map(ev => {
+          const sig = SIGNAL_MAP[ev.id] || {};
+          return `
+            <tr class="signal-row" data-ev-sig="${escHtml(ev.id)}">
+              <td class="font-mono-num font-semibold" style="color: var(--foreground);">${escHtml(ev.date)}</td>
+              <td>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-semibold" style="color: var(--foreground);">${escHtml(ev.name || ev.id)}</span>
+                  ${renderPillarPill(ev.pillar || sig.pillar, true)}
+                </div>
+              </td>
+              <td class="text-center">${renderActionBadge(ev.action)}</td>
+              <td class="text-center">${renderStanceChip(ev.stance_label)}</td>
+              <td class="text-right font-mono-num">${fmtPrice(ev.price)}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: var(--primary);">${escHtml(fmtIndicator(ev.indicator, sig.indicator_unit))}</td>
+            </tr>
+          `;
+        }).join("") || `<tr><td colspan="6" class="text-center py-4 text-xs" style="color: var(--muted-foreground);">No recent transitions found.</td></tr>`;
+
+        tbody.querySelectorAll("[data-ev-sig]").forEach(tr => {
+          tr.addEventListener("click", () => openDrilldown(tr.getAttribute("data-ev-sig")));
+        });
+
+        // Dispatched alert history panel
+        const dispPanel = document.getElementById("alert-dispatched-panel");
+        if (ALERT_HISTORY.length) {
+          dispPanel.innerHTML = `
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th class="text-left">Dispatched At</th>
+                  <th class="text-left">As-Of Date</th>
+                  <th class="text-left">Type / Mode</th>
+                  <th class="text-left">Recipient</th>
+                  <th class="text-left">Summary</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${ALERT_HISTORY.map(h => `
+                  <tr>
+                    <td class="font-mono-num">${escHtml(h.dispatched_at || h.timestamp || "—")}</td>
+                    <td class="font-mono-num">${escHtml(h.as_of_date || "—")}</td>
+                    <td><span class="badge-action badge-gold">${escHtml(h.mode || h.type || "ALERT")}</span></td>
+                    <td class="font-mono-num">${escHtml(h.recipient || META.recipient_email || "—")}</td>
+                    <td class="text-xs">${escHtml(h.subject || h.summary || h.status || "Sent")}</td>
+                  </tr>
+                `).join("")}
+              </tbody>
+            </table>
+          `;
+        } else {
+          dispPanel.innerHTML = `
+            <div class="surface-sub p-4 text-xs flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+              <span style="color: var(--muted-foreground);">No external email dispatches logged in <code class="font-mono-num">data/state/alert_history.json</code> yet. Run the scheduled automation or <code class="font-mono-num">gold-taa alert --mode send</code> to record dispatched deliveries.</span>
+              <span class="badge-action badge-hold shrink-0">READY</span>
+            </div>
+          `;
+        }
+
+        const btnEv = document.getElementById("alert-tab-events");
+        const btnDisp = document.getElementById("alert-tab-dispatched");
+        const panelEv = document.getElementById("alert-events-panel");
+
+        btnEv.addEventListener("click", () => {
+          btnEv.classList.add("active");
+          btnDisp.classList.remove("active");
+          panelEv.classList.remove("hidden");
+          dispPanel.classList.add("hidden");
+        });
+        btnDisp.addEventListener("click", () => {
+          btnDisp.classList.add("active");
+          btnEv.classList.remove("active");
+          dispPanel.classList.remove("hidden");
+          panelEv.classList.add("hidden");
+        });
+
+        // Data Quality Footer
+        const dq = DATA.data_quality || {};
+        const tickerObj = dq.tickers || {};
+        const tickerCount = Object.keys(tickerObj).length;
+        document.getElementById("dq-summary-line").textContent =
+          `Master Calendar: ${dq.master_calendar_ticker || "GLD"} (${(dq.master_bars || 0).toLocaleString()} bars, ${dq.start_date || "—"} \u2192 ${dq.end_date || "—"}) \u00B7 ${tickerCount} Tickers \u00B7 Eval Window Nulls: ${dq.eval_window_nulls ?? 0} \u00B7 Tx Cost: ${META.tx_cost_bps_one_way ?? 5} bps one-way \u00B7 Warm-up: ${META.warmup_bars ?? 252} bars`;
+
+        const dqDetail = document.getElementById("dq-detail-panel");
+        dqDetail.innerHTML = `
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th class="text-left">Ticker</th>
+                <th class="text-right">Clean Rows</th>
+                <th class="text-right">Forward-Filled</th>
+                <th class="text-right">Post-Align Nulls</th>
+                <th class="text-right">Coverage Window</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${Object.entries(tickerObj).map(([tk, info]) => `
+                <tr>
+                  <td class="font-mono-num font-semibold" style="color: var(--foreground);">${escHtml(tk)}</td>
+                  <td class="text-right font-mono-num">${(info.clean_rows || 0).toLocaleString()}</td>
+                  <td class="text-right font-mono-num">${(dq.ffill_counts && dq.ffill_counts[tk]) ?? 0}</td>
+                  <td class="text-right font-mono-num">${(dq.post_align_nulls && dq.post_align_nulls[tk]) ?? 0}</td>
+                  <td class="text-right font-mono-num text-xs" style="color: var(--muted-foreground);">${escHtml(info.start_date)} &rarr; ${escHtml(info.end_date)}</td>
+                </tr>
+              `).join("")}
+            </tbody>
+          </table>
+        `;
+
+        const dqBtn = document.getElementById("dq-toggle-btn");
+        dqBtn.addEventListener("click", () => {
+          const isHidden = dqDetail.classList.toggle("hidden");
+          dqBtn.textContent = isHidden ? "Show Per-Ticker Coverage" : "Hide Per-Ticker Coverage";
+        });
+      }
+
+      /* =====================================================================
+         9. ORCHESTRATION, LIVE THEME REPAINT & RESIZE HANDLING
+         ===================================================================== */
+      function renderAllCharts() {
+        rgbaCache.clear();
+        renderCompositeGaugeSVG();
+        drawEquityAndDrawdown();
+        drawRiskReturnScatter();
+        if (modalState.openId) drawModalCharts();
+      }
+
+      function initDashboard() {
+        renderHeaderAndMarketStrip();
+        renderCompositeAndKPIs();
+        renderPillarFilters();
+        initTableSortListeners();
+        renderSignalMatrixTable();
+        renderEquitySeriesChips();
+        initEquityInteractions();
+        renderHitRateBarChart();
+        initScatterInteractions();
+        renderCorrelationHeatmap();
+        initPortfolioAnalyticsTabs();
+        initModalInteractions();
+        renderAutomationAndHistory();
+
+        requestAnimationFrame(() => renderAllCharts());
+      }
+
+      // Redraw on standalone toggle, Antigravity native themechange, and root style mutations
+      window.addEventListener("bullion-theme-change", renderAllCharts);
+      window.addEventListener("themechange", () => {
+        const bg = cssVar("--background");
+        document.documentElement.dataset.theme = detectHostLuminance(bg);
+        updateThemeToggleUI();
+        renderAllCharts();
+      });
+
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(renderAllCharts, 90);
+      });
+
+      const themeObserver = new MutationObserver(() => {
+        if (document.documentElement.dataset.hostInjected === "true") {
+          const bg = cssVar("--background");
+          const nextMode = detectHostLuminance(bg);
+          if (document.documentElement.dataset.theme !== nextMode) {
+            document.documentElement.dataset.theme = nextMode;
+            updateThemeToggleUI();
+            renderAllCharts();
+          }
+        }
+      });
+      themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ["style", "class", "data-theme"] });
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initDashboard);
+      } else {
+        initDashboard();
+      }
+    })();
+  </script>
+</body>
+</html>

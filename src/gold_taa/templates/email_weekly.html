@@ -1,0 +1,402 @@
+{# Gold TAA Signals — Monday 7:30 AM HKT Weekly Institutional Digest (Gmail-Safe Inline CSS) #}
+{%- set snap = market_snapshot if market_snapshot is defined else snap -%}
+{%- set alerts_obj = latest_alerts if latest_alerts is defined else {} -%}
+{%- set recent_events = alerts_obj.get('recent_signal_events', []) -%}
+{%- set active_list = active_actions if active_actions is defined else alerts_obj.get('active_actions', []) -%}
+{%- set gen_hkt = generated_hkt if generated_hkt is defined else meta.generated_at_hkt -%}
+{%- set attach_name = dashboard_filename if dashboard_filename is defined else 'gold_taa_dashboard.html' -%}
+{%- set page_title = subject if subject is defined else ('Gold TAA Weekly Digest — ' ~ meta.as_of_date) -%}
+<!DOCTYPE html>
+<html lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="color-scheme" content="light dark">
+  <meta name="supported-color-schemes" content="light dark">
+  <title>{{ page_title }}</title>
+</head>
+<body style="margin:0;padding:0;background-color:#F4F3EF;color:#111827;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased;">
+  <!-- Preheader -->
+  <div style="display:none;max-height:0;overflow:hidden;mso-hide:all;font-size:1px;line-height:1px;color:#F4F3EF;">
+    Gold TAA Weekly Digest ({{ meta.as_of_date }}): Composite {{ "%+.3f"|format(composite.score) }} ({{ composite.tier }}, Target {{ "%+.0f%%"|format(composite.weight * 100) }}) | GLD ${{ "%.2f"|format(snap.gld_close) }} | {{ composite.bullish_count }}L/{{ composite.neutral_count }}F/{{ composite.bearish_count }}S.
+  </div>
+
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#F4F3EF;margin:0;padding:24px 12px;">
+    <tr>
+      <td align="center" valign="top">
+        <!-- Main 680px Institutional Container -->
+        <table role="presentation" width="680" cellspacing="0" cellpadding="0" border="0" style="width:100%;max-width:680px;background-color:#FFFFFF;border:1px solid #DDD8CC;border-radius:10px;overflow:hidden;border-collapse:separate;">
+
+          <!-- 1. DARK OBSIDIAN & BURNISHED GOLD MASTHEAD BANNER -->
+          <tr>
+            <td style="background-color:#0B0E14;padding:24px 28px 22px 28px;border-bottom:3px solid #E0B84C;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                <tr>
+                  <td valign="top">
+                    <div style="font-size:11px;line-height:14px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:#E0B84C;">
+                      GOLD TACTICAL ASSET ALLOCATION &middot; WEEKLY DIGEST
+                    </div>
+                    <div style="font-family:Georgia,'Times New Roman',serif;font-size:24px;line-height:30px;font-weight:700;color:#F8FAFC;margin-top:6px;">
+                      {{ headline if headline is defined else 'Weekly Bullion Quantitative Briefing' }}
+                    </div>
+                    <div style="font-size:12px;line-height:18px;color:#94A3B8;margin-top:8px;">
+                      Monday 07:30 HKT Desk Dispatch &nbsp;&bull;&nbsp; Market Close As-Of: <strong style="color:#F1F5F9;">{{ meta.as_of_date }}</strong> &nbsp;&bull;&nbsp; Generated: {{ gen_hkt }}
+                    </div>
+                  </td>
+                  <td align="right" valign="top" style="padding-left:12px;white-space:nowrap;">
+                    <span style="display:inline-block;background-color:#1A2130;border:1px solid #E0B84C;border-radius:6px;padding:6px 10px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:700;color:#E0B84C;letter-spacing:0.6px;">
+                      8-SIGNAL TAA
+                    </span>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 2. COMPOSITE TAA SCORE & TARGET WEIGHT CALLOUT BOX -->
+          <tr>
+            <td style="padding:22px 28px 16px 28px;background-color:#FFFFFF;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#131822;border:1px solid #222A38;border-radius:8px;border-collapse:separate;">
+                <tr>
+                  <td style="padding:18px 20px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0">
+                      <tr>
+                        <!-- Left: Composite Score & Tier -->
+                        <td valign="top" width="54%" style="padding-right:16px;border-right:1px solid #222A38;">
+                          <div style="font-size:11px;line-height:14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#94A3B8;">
+                            COMPOSITE TAA SCORE &amp; ALLOCATION
+                          </div>
+                          <table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin-top:8px;">
+                            <tr>
+                              <td valign="baseline" style="padding-right:12px;">
+                                <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:32px;line-height:36px;font-weight:700;color:#E0B84C;">{{ "%+.3f"|format(composite.score) }}</span>
+                              </td>
+                              <td valign="baseline">
+                                <span style="display:inline-block;padding:3px 9px;border-radius:5px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:12px;font-weight:700;letter-spacing:0.4px;{% if composite.stance_label == 'LONG' %}background-color:#123322;color:#22C55E;border:1px solid #1E5637;{% elif composite.stance_label == 'SHORT' %}background-color:#3A161A;color:#EF4444;border:1px solid #6B232B;{% else %}background-color:#1E293B;color:#94A3B8;border:1px solid #334155;{% endif %}">
+                                  {{ composite.stance_label }} &nbsp;{{ "%+.0f%%"|format(composite.weight * 100) }}
+                                </span>
+                              </td>
+                            </tr>
+                          </table>
+                          <div style="font-size:14px;line-height:20px;font-weight:600;color:#F1F5F9;margin-top:6px;">
+                            {{ composite.tier }}
+                            <span style="display:inline-block;margin-left:8px;padding:2px 7px;border-radius:4px;font-size:11px;font-weight:700;{% if composite.action == 'BUY' %}background-color:#15803D;color:#FFFFFF;{% elif composite.action == 'SELL' %}background-color:#DC2626;color:#FFFFFF;{% elif composite.action == 'EXIT' %}background-color:#D97706;color:#FFFFFF;{% else %}background-color:#1A2130;color:#CBD5E1;border:1px solid #334155;{% endif %}">
+                              ACTION: {{ composite.action }}
+                            </span>
+                          </div>
+                          {% if composite.open_trade %}
+                          <div style="font-size:12px;line-height:17px;color:#94A3B8;margin-top:8px;">
+                            Open Position: <strong style="color:#F1F5F9;">{{ composite.open_trade.direction }}</strong> since {{ composite.open_trade.entry_date }} ({{ composite.open_trade.holding_days }}d) &middot; Unrealized:
+                            <strong style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:{% if composite.open_trade.unrealized_return_pct >= 0 %}#22C55E{% else %}#EF4444{% endif %};">{{ "%+.2f%%"|format(composite.open_trade.unrealized_return_pct) }}</strong>
+                          </div>
+                          {% endif %}
+                        </td>
+
+                        <!-- Right: Signal Breadth & 4-Pillar Breakdown -->
+                        <td valign="top" width="46%" style="padding-left:16px;">
+                          <div style="font-size:11px;line-height:14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#94A3B8;">
+                            SIGNAL BREADTH (8 INDICATORS)
+                          </div>
+                          <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:16px;line-height:22px;font-weight:700;margin-top:6px;">
+                            <span style="color:#22C55E;">{{ composite.bullish_count }} LONG</span>
+                            <span style="color:#475569;"> &nbsp;/&nbsp; </span>
+                            <span style="color:#94A3B8;">{{ composite.neutral_count }} FLAT</span>
+                            <span style="color:#475569;"> &nbsp;/&nbsp; </span>
+                            <span style="color:#EF4444;">{{ composite.bearish_count }} SHORT</span>
+                          </div>
+                          <!-- Pillar Breakdown Mini Table -->
+                          <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-top:10px;border-top:1px solid #222A38;padding-top:8px;">
+                            {% for pillar_name, pdata in composite.pillar_breakdown.items() %}
+                            <tr>
+                              <td style="padding:2px 0;font-size:11px;line-height:16px;color:#CBD5E1;">{{ pillar_name }}</td>
+                              <td align="right" style="padding:2px 0;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;line-height:16px;font-weight:700;color:{% if pdata.score > 0 %}#22C55E{% elif pdata.score < 0 %}#EF4444{% else %}#94A3B8{% endif %};">
+                                {{ "%+.2f"|format(pdata.score) }}
+                              </td>
+                            </tr>
+                            {% endfor %}
+                          </table>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 3. LIVE MARKET SNAPSHOT BAR (GLD / GC=F / DXY / US10Y / VIX) -->
+          <tr>
+            <td style="padding:0 28px 18px 28px;background-color:#FFFFFF;">
+              <div style="font-size:11px;line-height:14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#64748B;margin-bottom:8px;">
+                LIVE MARKET SNAPSHOT ({{ snap.as_of_date }})
+              </div>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;border:1px solid #E5E2DA;background-color:#FAF9F6;">
+                <tr>
+                  <!-- GLD -->
+                  <td width="20%" valign="top" style="padding:10px 8px;border-right:1px solid #E5E2DA;text-align:center;">
+                    <div style="font-size:10px;font-weight:700;letter-spacing:0.8px;color:#64748B;text-transform:uppercase;">GLD ETF</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:15px;font-weight:700;color:#111827;margin-top:3px;">${{ "%.2f"|format(snap.gld_close) }}</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:600;margin-top:2px;color:{% if (snap.gld_1d_pct or 0) >= 0 %}#15803D{% else %}#DC2626{% endif %};">
+                      {{ "%+.2f%%"|format(snap.gld_1d_pct or 0) }} <span style="color:#64748B;font-weight:400;">1D</span>
+                    </div>
+                  </td>
+                  <!-- GC=F -->
+                  <td width="20%" valign="top" style="padding:10px 8px;border-right:1px solid #E5E2DA;text-align:center;">
+                    <div style="font-size:10px;font-weight:700;letter-spacing:0.8px;color:#64748B;text-transform:uppercase;">GC=F FUT</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:15px;font-weight:700;color:#111827;margin-top:3px;">${{ "%.1f"|format(snap.gc_f_close) }}</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:600;margin-top:2px;color:{% if (snap.gc_f_1d_pct or 0) >= 0 %}#15803D{% else %}#DC2626{% endif %};">
+                      {{ "%+.2f%%"|format(snap.gc_f_1d_pct or 0) }} <span style="color:#64748B;font-weight:400;">1D</span>
+                    </div>
+                  </td>
+                  <!-- DXY -->
+                  <td width="20%" valign="top" style="padding:10px 8px;border-right:1px solid #E5E2DA;text-align:center;">
+                    <div style="font-size:10px;font-weight:700;letter-spacing:0.8px;color:#64748B;text-transform:uppercase;">DXY USD</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:15px;font-weight:700;color:#111827;margin-top:3px;">{{ "%.2f"|format(snap.dxy_close) }}</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:600;margin-top:2px;color:{% if (snap.dxy_1d_pct or 0) <= 0 %}#15803D{% else %}#DC2626{% endif %};">
+                      {{ "%+.2f%%"|format(snap.dxy_1d_pct or 0) }} <span style="color:#64748B;font-weight:400;">1D</span>
+                    </div>
+                  </td>
+                  <!-- US10Y -->
+                  <td width="20%" valign="top" style="padding:10px 8px;border-right:1px solid #E5E2DA;text-align:center;">
+                    <div style="font-size:10px;font-weight:700;letter-spacing:0.8px;color:#64748B;text-transform:uppercase;">US 10Y</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:15px;font-weight:700;color:#111827;margin-top:3px;">{{ "%.2f%%"|format(snap.tnx_close) }}</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:600;margin-top:2px;color:{% if (snap.tnx_1d_chg_bps or 0) <= 0 %}#15803D{% else %}#DC2626{% endif %};">
+                      {{ "%+.1f"|format(snap.tnx_1d_chg_bps or 0) }} <span style="color:#64748B;font-weight:400;">bps</span>
+                    </div>
+                  </td>
+                  <!-- VIX -->
+                  <td width="20%" valign="top" style="padding:10px 8px;text-align:center;">
+                    <div style="font-size:10px;font-weight:700;letter-spacing:0.8px;color:#64748B;text-transform:uppercase;">CBOE VIX</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:15px;font-weight:700;color:#111827;margin-top:3px;">{{ "%.2f"|format(snap.vix_close) }}</div>
+                    <div style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:600;margin-top:2px;color:#64748B;">
+                      {{ "%+.2f"|format(snap.vix_1d_chg or 0) }} 1D
+                    </div>
+                  </td>
+                </tr>
+                <tr>
+                  <td colspan="5" style="padding:7px 12px;border-top:1px solid #E5E2DA;background-color:#F1EFE9;font-size:11px;color:#475569;text-align:center;">
+                    GLD Trailing: <strong style="color:#111827;">5D {{ "%+.2f%%"|format(snap.gld_5d_pct or 0) }}</strong> &middot;
+                    <strong style="color:#111827;">1M {{ "%+.2f%%"|format(snap.gld_1m_pct or 0) }}</strong> &middot;
+                    <strong style="color:#111827;">YTD {{ "%+.2f%%"|format(snap.gld_ytd_pct or 0) }}</strong> &nbsp;|&nbsp;
+                    GSR: <strong style="color:#111827;">{{ "%.2f"|format(snap.gsr_close) }}</strong> &middot;
+                    TIP/IEF: <strong style="color:#111827;">{{ "%.4f"|format(snap.tip_ief_close) }}</strong> &middot;
+                    GLD/SPY: <strong style="color:#111827;">{{ "%.4f"|format(snap.gld_spy_close) }}</strong>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 4. FULL 8-SIGNAL + COMPOSITE + BENCHMARK SCORECARD TABLE -->
+          <tr>
+            <td style="padding:4px 28px 20px 28px;background-color:#FFFFFF;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin-bottom:8px;">
+                <tr>
+                  <td>
+                    <div style="font-family:Georgia,'Times New Roman',serif;font-size:16px;font-weight:700;color:#111827;">
+                      8-Signal Quantitative Scorecard
+                    </div>
+                  </td>
+                  <td align="right" style="font-size:11px;color:#64748B;">
+                    Eval: {{ meta.eval_start_date }} &ndash; {{ meta.eval_end_date }}
+                  </td>
+                </tr>
+              </table>
+
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;border:1px solid #DDD8CC;font-size:12px;">
+                <thead>
+                  <tr style="background-color:#0B0E14;color:#E2E8F0;">
+                    <th align="left" style="padding:9px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;border-bottom:2px solid #E0B84C;">Signal &amp; Pillar</th>
+                    <th align="center" style="padding:9px 5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;border-bottom:2px solid #E0B84C;">Action</th>
+                    <th align="center" style="padding:9px 5px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;border-bottom:2px solid #E0B84C;">Stance</th>
+                    <th align="right" style="padding:9px 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;border-bottom:2px solid #E0B84C;">Hit%</th>
+                    <th align="right" style="padding:9px 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;border-bottom:2px solid #E0B84C;">CAGR</th>
+                    <th align="right" style="padding:9px 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;border-bottom:2px solid #E0B84C;">Sharpe</th>
+                    <th align="right" style="padding:9px 6px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;border-bottom:2px solid #E0B84C;">MaxDD</th>
+                    <th align="right" style="padding:9px 8px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:0.6px;border-bottom:2px solid #E0B84C;">Last Sig.</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for sig in signals %}
+                  {%- set act = sig.metrics.current_action -%}
+                  {%- set st = sig.metrics.current_stance_label -%}
+                  {%- set row_bg = '#FAF9F6' if loop.index is even else '#FFFFFF' -%}
+                  <tr style="background-color:{{ row_bg }};">
+                    <td style="padding:8px 8px;border-bottom:1px solid #E5E2DA;vertical-align:middle;">
+                      <div style="font-weight:700;color:#111827;font-size:12px;line-height:15px;">{{ sig.name }}</div>
+                      <div style="font-size:10px;line-height:14px;color:#64748B;margin-top:2px;">
+                        {{ sig.pillar }} &middot; <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#475569;">{{ sig.mandate }}</span>
+                      </div>
+                    </td>
+                    <td align="center" style="padding:8px 4px;border-bottom:1px solid #E5E2DA;vertical-align:middle;white-space:nowrap;">
+                      <span style="display:inline-block;padding:2px 6px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:10px;font-weight:700;{% if act == 'BUY' %}background-color:#DCFCE7;color:#15803D;border:1px solid #86EFAC;{% elif act == 'SELL' %}background-color:#FEE2E2;color:#DC2626;border:1px solid #FCA5A5;{% elif act == 'EXIT' %}background-color:#FEF3C7;color:#B45309;border:1px solid #FCD34D;{% else %}background-color:#F1F5F9;color:#475569;border:1px solid #CBD5E1;{% endif %}">
+                        {{ act }}
+                      </span>
+                    </td>
+                    <td align="center" style="padding:8px 4px;border-bottom:1px solid #E5E2DA;vertical-align:middle;white-space:nowrap;">
+                      <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:700;color:{% if st == 'LONG' %}#15803D{% elif st == 'SHORT' %}#DC2626{% else %}#64748B{% endif %};">
+                        {{ st }}
+                      </span>
+                    </td>
+                    <td align="right" style="padding:8px 6px;border-bottom:1px solid #E5E2DA;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#111827;white-space:nowrap;">
+                      {{ "%.1f%%"|format(sig.metrics.hit_rate_pct) }}
+                    </td>
+                    <td align="right" style="padding:8px 6px;border-bottom:1px solid #E5E2DA;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:600;color:{% if sig.metrics.cagr_pct >= 0 %}#15803D{% else %}#DC2626{% endif %};white-space:nowrap;">
+                      {{ "%+.1f%%"|format(sig.metrics.cagr_pct) }}
+                    </td>
+                    <td align="right" style="padding:8px 6px;border-bottom:1px solid #E5E2DA;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#111827;white-space:nowrap;">
+                      {{ "%.2f"|format(sig.metrics.sharpe_ratio) }}
+                    </td>
+                    <td align="right" style="padding:8px 6px;border-bottom:1px solid #E5E2DA;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#DC2626;white-space:nowrap;">
+                      {{ "%.1f%%"|format(sig.metrics.max_drawdown_pct) }}
+                    </td>
+                    <td align="right" style="padding:8px 8px;border-bottom:1px solid #E5E2DA;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#475569;white-space:nowrap;">
+                      {{ sig.metrics.last_signal_date or '—' }}
+                    </td>
+                  </tr>
+                  {% endfor %}
+
+                  <!-- COMPOSITE TAA SUMMARY ROW -->
+                  <tr style="background-color:#FDF9EC;">
+                    <td style="padding:9px 8px;border-top:2px solid #A67C00;border-bottom:1px solid #D9C482;vertical-align:middle;">
+                      <div style="font-weight:700;color:#7A5A00;font-size:12px;">{{ composite.name }}</div>
+                      <div style="font-size:10px;color:#8A6D1D;margin-top:2px;">{{ composite.tier }} &middot; Target {{ "%+.0f%%"|format(composite.weight * 100) }}</div>
+                    </td>
+                    <td align="center" style="padding:9px 4px;border-top:2px solid #A67C00;border-bottom:1px solid #D9C482;vertical-align:middle;white-space:nowrap;">
+                      <span style="display:inline-block;padding:2px 6px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:10px;font-weight:700;{% if composite.action == 'BUY' %}background-color:#15803D;color:#FFFFFF;{% elif composite.action == 'SELL' %}background-color:#DC2626;color:#FFFFFF;{% elif composite.action == 'EXIT' %}background-color:#D97706;color:#FFFFFF;{% else %}background-color:#A67C00;color:#FFFFFF;{% endif %}">
+                        {{ composite.action }}
+                      </span>
+                    </td>
+                    <td align="center" style="padding:9px 4px;border-top:2px solid #A67C00;border-bottom:1px solid #D9C482;vertical-align:middle;white-space:nowrap;">
+                      <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:700;color:{% if composite.stance_label == 'LONG' %}#15803D{% elif composite.stance_label == 'SHORT' %}#DC2626{% else %}#64748B{% endif %};">
+                        {{ composite.stance_label }}
+                      </span>
+                    </td>
+                    <td align="right" style="padding:9px 6px;border-top:2px solid #A67C00;border-bottom:1px solid #D9C482;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:700;color:#111827;white-space:nowrap;">
+                      {{ "%.1f%%"|format(composite.metrics.hit_rate_pct) }}
+                    </td>
+                    <td align="right" style="padding:9px 6px;border-top:2px solid #A67C00;border-bottom:1px solid #D9C482;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:700;color:{% if composite.metrics.cagr_pct >= 0 %}#15803D{% else %}#DC2626{% endif %};white-space:nowrap;">
+                      {{ "%+.1f%%"|format(composite.metrics.cagr_pct) }}
+                    </td>
+                    <td align="right" style="padding:9px 6px;border-top:2px solid #A67C00;border-bottom:1px solid #D9C482;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:700;color:#111827;white-space:nowrap;">
+                      {{ "%.2f"|format(composite.metrics.sharpe_ratio) }}
+                    </td>
+                    <td align="right" style="padding:9px 6px;border-top:2px solid #A67C00;border-bottom:1px solid #D9C482;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:700;color:#DC2626;white-space:nowrap;">
+                      {{ "%.1f%%"|format(composite.metrics.max_drawdown_pct) }}
+                    </td>
+                    <td align="right" style="padding:9px 8px;border-top:2px solid #A67C00;border-bottom:1px solid #D9C482;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:700;color:#7A5A00;white-space:nowrap;">
+                      {{ composite.metrics.last_signal_date or '—' }}
+                    </td>
+                  </tr>
+
+                  <!-- GLD BUY & HOLD BENCHMARK ROW -->
+                  <tr style="background-color:#F1EFE9;">
+                    <td style="padding:8px 8px;vertical-align:middle;">
+                      <div style="font-weight:700;color:#475569;font-size:12px;">{{ benchmark.name }}</div>
+                      <div style="font-size:10px;color:#64748B;">Passive Benchmark (+100% Long)</div>
+                    </td>
+                    <td align="center" style="padding:8px 4px;vertical-align:middle;white-space:nowrap;">
+                      <span style="display:inline-block;padding:2px 6px;border-radius:4px;background-color:#E2E8F0;color:#475569;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:10px;font-weight:700;">
+                        BENCH
+                      </span>
+                    </td>
+                    <td align="center" style="padding:8px 4px;vertical-align:middle;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:600;color:#475569;">
+                      {{ benchmark.metrics.current_stance_label }}
+                    </td>
+                    <td align="right" style="padding:8px 6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#64748B;">&mdash;</td>
+                    <td align="right" style="padding:8px 6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:600;color:#334155;">
+                      {{ "%+.1f%%"|format(benchmark.metrics.cagr_pct) }}
+                    </td>
+                    <td align="right" style="padding:8px 6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#334155;">
+                      {{ "%.2f"|format(benchmark.metrics.sharpe_ratio) }}
+                    </td>
+                    <td align="right" style="padding:8px 6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#64748B;">
+                      {{ "%.1f%%"|format(benchmark.metrics.max_drawdown_pct) }}
+                    </td>
+                    <td align="right" style="padding:8px 8px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#64748B;">&mdash;</td>
+                  </tr>
+                </tbody>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 5. RECENT SIGNAL TRANSITIONS CALLOUT SECTION -->
+          <tr>
+            <td style="padding:0 28px 22px 28px;background-color:#FFFFFF;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#FAF9F6;border:1px solid #E5E2DA;border-left:4px solid #A67C00;border-radius:6px;border-collapse:separate;">
+                <tr>
+                  <td style="padding:14px 16px;">
+                    <div style="font-size:11px;line-height:14px;font-weight:700;letter-spacing:1.2px;text-transform:uppercase;color:#7A5A00;margin-bottom:10px;">
+                      RECENT SIGNAL TRANSITIONS (LATEST ACTIVITY LOG)
+                    </div>
+                    {% if recent_events %}
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:12px;">
+                      <tr style="border-bottom:1px solid #DDD8CC;color:#64748B;">
+                        <th align="left" style="padding:4px 6px 6px 0;font-size:10px;text-transform:uppercase;">Date</th>
+                        <th align="left" style="padding:4px 6px 6px 6px;font-size:10px;text-transform:uppercase;">Indicator</th>
+                        <th align="center" style="padding:4px 6px 6px 6px;font-size:10px;text-transform:uppercase;">Action</th>
+                        <th align="center" style="padding:4px 6px 6px 6px;font-size:10px;text-transform:uppercase;">Stance</th>
+                        <th align="right" style="padding:4px 0 6px 6px;font-size:10px;text-transform:uppercase;">GLD Ref</th>
+                      </tr>
+                      {% for ev in recent_events[:6] %}
+                      <tr style="border-bottom:1px solid #ECE9E1;">
+                        <td style="padding:6px 6px 6px 0;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#475569;white-space:nowrap;">{{ ev.date }}</td>
+                        <td style="padding:6px;color:#111827;font-weight:600;font-size:12px;">
+                          {{ ev.name }}
+                          <span style="display:block;font-size:10px;font-weight:400;color:#64748B;">{{ ev.pillar }}</span>
+                        </td>
+                        <td align="center" style="padding:6px;white-space:nowrap;">
+                          <span style="display:inline-block;padding:2px 6px;border-radius:4px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:10px;font-weight:700;{% if ev.action == 'BUY' %}background-color:#DCFCE7;color:#15803D;border:1px solid #86EFAC;{% elif ev.action == 'SELL' %}background-color:#FEE2E2;color:#DC2626;border:1px solid #FCA5A5;{% else %}background-color:#FEF3C7;color:#B45309;border:1px solid #FCD34D;{% endif %}">
+                            {{ ev.action }}
+                          </span>
+                        </td>
+                        <td align="center" style="padding:6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;font-weight:700;color:{% if ev.stance_label == 'LONG' %}#15803D{% elif ev.stance_label == 'SHORT' %}#DC2626{% else %}#64748B{% endif %};">
+                          {{ ev.stance_label }}
+                        </td>
+                        <td align="right" style="padding:6px 0 6px 6px;font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;font-size:11px;color:#111827;white-space:nowrap;">
+                          ${{ "%.2f"|format(ev.price) }}
+                        </td>
+                      </tr>
+                      {% endfor %}
+                    </table>
+                    {% else %}
+                    <div style="font-size:12px;color:#64748B;">No recent signal transitions recorded in the trailing window.</div>
+                    {% endif %}
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+
+          <!-- 6. ATTACHED INTERACTIVE DASHBOARD CALLOUT & INSTITUTIONAL FOOTER -->
+          <tr>
+            <td style="padding:16px 28px 22px 28px;background-color:#0B0E14;border-top:2px solid #E0B84C;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="background-color:#131822;border:1px solid #222A38;border-radius:6px;margin-bottom:14px;">
+                <tr>
+                  <td style="padding:12px 14px;">
+                    <div style="font-size:12px;font-weight:700;color:#E0B84C;">
+                      &#128206; Interactive HTML Dashboard: <span style="font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,monospace;color:#F1F5F9;">{{ attach_name }}</span>
+                    </div>
+                    <div style="font-size:11px;line-height:17px;color:#94A3B8;margin-top:4px;">
+                      Open the live auto-refreshed dashboard online or download the attached self-contained HTML file for interactive 14-year equity &amp; drawdown charts, 8-signal indicator drilldowns, monthly return heatmaps, and correlation matrix.
+                    </div>
+                    <div style="margin-top:10px;">
+                      <a href="{{ dashboard_url | default('https://msmwong.github.io/gold-taa-signals/') }}" target="_blank" style="display:inline-block;padding:8px 14px;background-color:#E0B84C;color:#0B0E14;text-decoration:none;font-weight:700;font-size:12px;border-radius:5px;">
+                        Open Live Dashboard (HTTPS) &rarr;
+                      </a>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+              <div style="font-size:11px;line-height:16px;color:#94A3B8;">
+                <strong style="color:#CBD5E1;">Methodology &amp; Disclosure:</strong> Backtest covers {{ meta.eval_start_date }} to {{ meta.eval_end_date }} ({{ meta.eval_bars }} trading bars after {{ meta.warmup_bars }}-bar warm-up) with {{ "%.1f"|format(meta.tx_cost_bps_one_way) }} bps one-way transaction cost, ${{ "{:,.0f}".format(meta.initial_capital) }} initial capital, and strictly causal next-bar execution. Quantitative research briefing for internal analytical review only &mdash; not investment advice.
+              </div>
+            </td>
+          </tr>
+
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>
