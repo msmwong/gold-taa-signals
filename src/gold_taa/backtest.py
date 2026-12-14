@@ -24,10 +24,20 @@ from gold_taa.config import (
     SIGNAL_SPECS,
     TRADING_DAYS_PER_YEAR,
     TX_COST_ONE_WAY,
+    VALIDATION_IS_RATIO,
     WARMUP_TRADING_DAYS,
+    WF_MIN_TRAIN_DAYS,
+    WF_SHRINKAGE_EW,
+    WF_WEIGHT_CAP,
+    WF_WEIGHT_FLOOR,
 )
 from gold_taa.data_loader import MarketDataset
-from gold_taa.signals import CompositeOutput, SignalOutput
+from gold_taa.signals import (
+    CompositeOutput,
+    SignalOutput,
+    action_from_transition,
+    map_composite_score,
+)
 
 MONTH_KEYS = ("jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec")
 
@@ -43,6 +53,18 @@ class BacktestResult:
     completed_trades: List[Dict[str, Any]]
     open_trade: Optional[Dict[str, Any]]
     monthly_returns: Dict[str, Dict[str, Optional[float]]]
+
+
+@dataclass
+class WalkForwardRun:
+    """Full-precision walk-forward run artifacts plus serialized validation payload."""
+
+    payload: Dict[str, Any]
+    wf_result: Optional[BacktestResult]
+    ew_result: Optional[BacktestResult]
+    bh_result: Optional[BacktestResult]
+    wf_daily_signal: Optional[pd.DataFrame]
+    raw_annual_weights: Dict[int, np.ndarray]
 
 
 def _clean_float(val: Any, ndigits: Optional[int] = None) -> Optional[float]:
@@ -478,6 +500,584 @@ def _build_market_snapshot(full_df: pd.DataFrame) -> Dict[str, Any]:
     }
 
 
+def classify_oos_stability(is_sharpe: float, oos_sharpe: float) -> str:
+    """Classify IS -> OOS Sharpe stability using strict top-down priority on unrounded floats."""
+    delta = oos_sharpe - is_sharpe
+    if oos_sharpe > 0.0 and delta >= 0.15:
+        return "Improved OOS"
+    if oos_sharpe <= 0.0 or (delta < -0.50 and oos_sharpe < 0.30):
+        return "Regime Breakdown"
+    if delta >= -0.15 or (is_sharpe > 0.0 and (oos_sharpe / is_sharpe) >= 0.75):
+        return "Robust"
+    return "Mild Decay"
+
+
+def project_boxed_simplex(
+    raw: np.ndarray | List[float],
+    floor: float = WF_WEIGHT_FLOOR,
+    cap: float = WF_WEIGHT_CAP,
+) -> np.ndarray:
+    """Euclidean projection onto the boxed simplex {w : sum(w) == 1, floor <= w_i <= cap}."""
+    v = np.asarray(raw, dtype="float64")
+    n = v.size
+    if n == 0:
+        raise ValueError("Input weight vector must be non-empty")
+    if floor > cap:
+        raise ValueError(f"Weight floor ({floor}) cannot exceed weight cap ({cap})")
+    if n * floor > 1.0 + 1e-12 or n * cap < 1.0 - 1e-12:
+        raise ValueError(
+            f"Infeasible boxed simplex constraints for n={n}, floor={floor}, cap={cap}"
+        )
+
+    lo = float(np.min(v)) - cap
+    hi = float(np.max(v)) - floor
+    for _ in range(100):
+        mid = 0.5 * (lo + hi)
+        if float(np.sum(np.clip(v - mid, floor, cap))) > 1.0:
+            lo = mid
+        else:
+            hi = mid
+    return np.clip(v - 0.5 * (lo + hi), floor, cap)
+
+
+def compute_is_oos_split_validation(
+    eval_market: pd.DataFrame,
+    results: Dict[str, BacktestResult],
+    is_ratio: float = VALIDATION_IS_RATIO,
+    initial_capital: float = INITIAL_CAPITAL,
+) -> Dict[str, Any]:
+    """Compute chronological 70/30 IS vs. OOS scorecard directly from full-window BacktestResults."""
+    eval_dates = eval_market.index
+    n = len(eval_dates)
+    split_idx = int(is_ratio * n)
+    if split_idx < 2 or split_idx >= n:
+        raise ValueError(
+            f"Invalid 70/30 split_idx={split_idx} for eval window length n={n} and is_ratio={is_ratio}"
+        )
+
+    is_start_date = eval_dates[0].strftime("%Y-%m-%d")
+    is_end_date = eval_dates[split_idx - 1].strftime("%Y-%m-%d")
+    oos_start_date = eval_dates[split_idx].strftime("%Y-%m-%d")
+    oos_end_date = eval_dates[n - 1].strftime("%Y-%m-%d")
+    r_gld = eval_market["gld_return"].fillna(0.0).to_numpy(dtype="float64")
+
+    ordered_entries: List[Tuple[str, str, str, Optional[str], str, bool]] = [
+        (spec.id, spec.name, "signal", spec.pillar, spec.mandate, False)
+        for spec in SIGNAL_SPECS
+    ] + [
+        ("COMPOSITE", "Composite Gold TAA Score", "composite", None, "L/S", False),
+        ("GLD_BH", "GLD Buy & Hold", "benchmark", None, "L/O", True),
+    ]
+
+    scorecard: List[Dict[str, Any]] = []
+    signal_is_sharpes: List[float] = []
+    signal_oos_sharpes: List[float] = []
+    counts = {
+        "Robust": 0,
+        "Improved OOS": 0,
+        "Mild Decay": 0,
+        "Regime Breakdown": 0,
+    }
+    composite_stability = "Robust"
+
+    for sid, name, category, pillar, mandate, is_benchmark in ordered_entries:
+        bt = results[sid]
+        r_net = bt.daily["r_net"].to_numpy(dtype="float64")
+        w = bt.daily["weight"].to_numpy(dtype="float64")
+
+        # In-Sample slice: [0 : split_idx]
+        eq_is = initial_capital * np.cumprod(1.0 + r_net[:split_idx])
+        dd_is = (eq_is / np.maximum.accumulate(eq_is) - 1.0) * 100.0
+        ret_is = r_net[1:split_idx]
+        n_days_is = len(ret_is)
+
+        is_total_ret_pct = (eq_is[-1] / initial_capital - 1.0) * 100.0
+        if eq_is[-1] > 0.0 and n_days_is > 0:
+            is_cagr_pct = (
+                (eq_is[-1] / initial_capital) ** (TRADING_DAYS_PER_YEAR / n_days_is) - 1.0
+            ) * 100.0
+        else:
+            is_cagr_pct = -100.0
+
+        is_vol_daily = float(np.std(ret_is, ddof=1)) if n_days_is > 1 else 0.0
+        is_ann_vol_pct = is_vol_daily * math.sqrt(TRADING_DAYS_PER_YEAR) * 100.0
+        is_mean_daily = float(np.mean(ret_is)) if n_days_is > 0 else 0.0
+        s_is = (
+            (is_mean_daily / is_vol_daily) * math.sqrt(TRADING_DAYS_PER_YEAR)
+            if is_vol_daily > 1e-12
+            else 0.0
+        )
+        is_max_dd_pct = float(np.min(dd_is))
+
+        w_prev_is = w[: split_idx - 1]
+        active_is = w_prev_is != 0.0
+        n_active_is = int(np.sum(active_is))
+        if n_active_is > 0:
+            dir_hits_is = np.sum(
+                np.sign(w_prev_is[active_is]) * r_gld[1:split_idx][active_is] > 0.0
+            )
+            is_dir_acc_pct = float(dir_hits_is) / n_active_is * 100.0
+        else:
+            is_dir_acc_pct = 0.0
+        is_tim_pct = float(np.mean(w[:split_idx] != 0.0) * 100.0)
+
+        # Out-of-Sample slice: [split_idx : n] (zero phantom boundary entry cost)
+        eq_oos = initial_capital * np.cumprod(1.0 + r_net[split_idx:])
+        peaks_oos = np.maximum.accumulate(
+            np.concatenate(([initial_capital], eq_oos))
+        )[1:]
+        dd_oos = (eq_oos / peaks_oos - 1.0) * 100.0
+        ret_oos = r_net[split_idx:]
+        n_days_oos = len(ret_oos)
+
+        oos_total_ret_pct = (eq_oos[-1] / initial_capital - 1.0) * 100.0
+        if eq_oos[-1] > 0.0 and n_days_oos > 0:
+            oos_cagr_pct = (
+                (eq_oos[-1] / initial_capital) ** (TRADING_DAYS_PER_YEAR / n_days_oos) - 1.0
+            ) * 100.0
+        else:
+            oos_cagr_pct = -100.0
+
+        oos_vol_daily = float(np.std(ret_oos, ddof=1)) if n_days_oos > 1 else 0.0
+        oos_ann_vol_pct = oos_vol_daily * math.sqrt(TRADING_DAYS_PER_YEAR) * 100.0
+        oos_mean_daily = float(np.mean(ret_oos)) if n_days_oos > 0 else 0.0
+        s_oos = (
+            (oos_mean_daily / oos_vol_daily) * math.sqrt(TRADING_DAYS_PER_YEAR)
+            if oos_vol_daily > 1e-12
+            else 0.0
+        )
+        oos_max_dd_pct = float(np.min(dd_oos))
+
+        w_prev_oos = w[split_idx - 1 : n - 1]
+        active_oos = w_prev_oos != 0.0
+        n_active_oos = int(np.sum(active_oos))
+        if n_active_oos > 0:
+            dir_hits_oos = np.sum(
+                np.sign(w_prev_oos[active_oos]) * r_gld[split_idx:][active_oos] > 0.0
+            )
+            oos_dir_acc_pct = float(dir_hits_oos) / n_active_oos * 100.0
+        else:
+            oos_dir_acc_pct = 0.0
+        oos_tim_pct = float(np.mean(w[split_idx:] != 0.0) * 100.0)
+
+        # Partition completed trades by exit_date
+        is_trades_list = [tr for tr in bt.completed_trades if tr["exit_date"] <= is_end_date]
+        oos_trades_list = [tr for tr in bt.completed_trades if tr["exit_date"] >= oos_start_date]
+
+        if is_benchmark or len(is_trades_list) == 0:
+            is_hit_rate_pct: Optional[float] = None
+        else:
+            is_wins = sum(1 for tr in is_trades_list if tr["net_return_pct"] > 0.0)
+            is_hit_rate_pct = round(is_wins / len(is_trades_list) * 100.0, 2)
+
+        if is_benchmark or len(oos_trades_list) == 0:
+            oos_hit_rate_pct: Optional[float] = None
+        else:
+            oos_wins = sum(1 for tr in oos_trades_list if tr["net_return_pct"] > 0.0)
+            oos_hit_rate_pct = round(oos_wins / len(oos_trades_list) * 100.0, 2)
+
+        stability = classify_oos_stability(s_is, s_oos)
+        sharpe_delta = round(s_oos - s_is, 2)
+        cagr_delta_pct = round(oos_cagr_pct - is_cagr_pct, 2)
+
+        if category == "signal":
+            signal_is_sharpes.append(s_is)
+            signal_oos_sharpes.append(s_oos)
+            counts[stability] += 1
+        elif category == "composite":
+            composite_stability = stability
+
+        scorecard.append(
+            {
+                "id": sid,
+                "name": name,
+                "category": category,
+                "pillar": pillar,
+                "mandate": mandate,
+                "is_total_return_pct": round(is_total_ret_pct, 2),
+                "is_cagr_pct": round(is_cagr_pct, 2),
+                "is_ann_vol_pct": round(is_ann_vol_pct, 2),
+                "is_sharpe": round(s_is, 2),
+                "is_max_dd_pct": round(is_max_dd_pct, 2),
+                "is_hit_rate_pct": is_hit_rate_pct,
+                "is_dir_acc_pct": round(is_dir_acc_pct, 2),
+                "is_trades": int(len(is_trades_list)),
+                "is_time_in_market_pct": round(is_tim_pct, 2),
+                "oos_total_return_pct": round(oos_total_ret_pct, 2),
+                "oos_cagr_pct": round(oos_cagr_pct, 2),
+                "oos_ann_vol_pct": round(oos_ann_vol_pct, 2),
+                "oos_sharpe": round(s_oos, 2),
+                "oos_max_dd_pct": round(oos_max_dd_pct, 2),
+                "oos_hit_rate_pct": oos_hit_rate_pct,
+                "oos_dir_acc_pct": round(oos_dir_acc_pct, 2),
+                "oos_trades": int(len(oos_trades_list)),
+                "oos_time_in_market_pct": round(oos_tim_pct, 2),
+                "sharpe_delta": sharpe_delta,
+                "cagr_delta_pct": cagr_delta_pct,
+                "stability": stability,
+            }
+        )
+
+    is_arr = np.asarray(signal_is_sharpes, dtype="float64")
+    oos_arr = np.asarray(signal_oos_sharpes, dtype="float64")
+    summary = {
+        "signal_count": int(len(signal_is_sharpes)),
+        "robust_count": int(counts["Robust"]),
+        "improved_oos_count": int(counts["Improved OOS"]),
+        "mild_decay_count": int(counts["Mild Decay"]),
+        "breakdown_count": int(counts["Regime Breakdown"]),
+        "avg_is_sharpe": round(float(np.mean(is_arr)), 2) if len(is_arr) > 0 else 0.0,
+        "avg_oos_sharpe": round(float(np.mean(oos_arr)), 2) if len(oos_arr) > 0 else 0.0,
+        "avg_sharpe_delta": round(float(np.mean(oos_arr - is_arr)), 2) if len(is_arr) > 0 else 0.0,
+        "composite_stability": composite_stability,
+    }
+
+    return {
+        "is_ratio": round(float(is_ratio), 2),
+        "oos_ratio": round(float(1.0 - is_ratio), 2),
+        "split_idx": int(split_idx),
+        "is_start_date": is_start_date,
+        "is_end_date": is_end_date,
+        "is_bars": int(split_idx),
+        "oos_start_date": oos_start_date,
+        "oos_end_date": oos_end_date,
+        "oos_bars": int(n - split_idx),
+        "summary": summary,
+        "scorecard": scorecard,
+    }
+
+
+def _wf_comparison_metrics(bt: BacktestResult, is_benchmark: bool = False) -> Dict[str, Any]:
+    """Extract compact apples-to-apples performance summary for walk-forward comparison."""
+    m = bt.metrics
+    return {
+        "total_return_pct": m["total_return_pct"],
+        "cagr_pct": m["cagr_pct"],
+        "ann_vol_pct": m["ann_vol_pct"],
+        "sharpe_ratio": m["sharpe_ratio"],
+        "sortino_ratio": m["sortino_ratio"],
+        "max_drawdown_pct": m["max_drawdown_pct"],
+        "calmar_ratio": m["calmar_ratio"],
+        "hit_rate_pct": None if is_benchmark else m["hit_rate_pct"],
+        "directional_accuracy_pct": m["directional_accuracy_pct"],
+        "total_completed_trades": 0 if is_benchmark else m["total_completed_trades"],
+        "time_in_market_pct": m["time_in_market_pct"],
+        "profit_factor": None if is_benchmark else m["profit_factor"],
+    }
+
+
+def run_walk_forward_backtest(
+    eval_market: pd.DataFrame,
+    signal_outputs: Dict[str, SignalOutput],
+    composite: CompositeOutput,
+    results: Dict[str, BacktestResult],
+    min_train_days: int = WF_MIN_TRAIN_DAYS,
+    shrinkage_ew: float = WF_SHRINKAGE_EW,
+    weight_floor: float = WF_WEIGHT_FLOOR,
+    weight_cap: float = WF_WEIGHT_CAP,
+    tx_cost: float = TX_COST_ONE_WAY,
+    initial_capital: float = INITIAL_CAPITAL,
+) -> WalkForwardRun:
+    """Run strictly causal regularized expanding walk-forward adaptive composite validation."""
+    eval_dates = eval_market.index
+    n = len(eval_dates)
+    ordered_ids = [spec.id for spec in SIGNAL_SPECS]
+    k_count = len(ordered_ids)
+    ew = 1.0 / k_count
+
+    wf_config = {
+        "min_train_days": int(min_train_days),
+        "shrinkage_ew": float(shrinkage_ew),
+        "weight_floor": float(weight_floor),
+        "weight_cap": float(weight_cap),
+        "rebalance_frequency": "annual",
+    }
+
+    rebalance_indices = [
+        t
+        for t in range(min_train_days, n)
+        if t > 0 and eval_dates[t].year > eval_dates[t - 1].year
+    ]
+    if not rebalance_indices and 2 <= min_train_days <= n - 2:
+        rebalance_indices = [min_train_days]
+
+    if not rebalance_indices or (n - rebalance_indices[0]) < 2:
+        unavailable_payload: Dict[str, Any] = {
+            "available": False,
+            "config": wf_config,
+            "start_idx": None,
+            "start_date": None,
+            "end_date": None,
+            "initial_train_start_date": eval_dates[0].strftime("%Y-%m-%d") if n > 0 else None,
+            "initial_train_end_date": None,
+            "initial_train_bars": 0,
+            "oos_bars": 0,
+            "rebalance_count": 0,
+            "comparison": {},
+            "deltas": {},
+            "current_snapshot": None,
+            "signal_ids": ordered_ids,
+            "annual_weights": [],
+            "curves": {
+                "wf_equity": [],
+                "wf_drawdown": [],
+                "ew_equity": [],
+                "ew_drawdown": [],
+                "bh_equity": [],
+                "bh_drawdown": [],
+            },
+        }
+        return WalkForwardRun(
+            payload=unavailable_payload,
+            wf_result=None,
+            ew_result=None,
+            bh_result=None,
+            wf_daily_signal=None,
+            raw_annual_weights={},
+        )
+
+    wf_start_idx = rebalance_indices[0]
+    wf_market = eval_market.iloc[wf_start_idx:]
+    wf_dates = wf_market.index
+    oos_bars = len(wf_dates)
+
+    # Pre-extract daily net return arrays for each signal (indexed on eval_dates)
+    signal_r_net = {
+        sid: results[sid].daily["r_net"].to_numpy(dtype="float64")
+        for sid in ordered_ids
+    }
+    state_matrix = np.column_stack(
+        [
+            signal_outputs[sid].df["state"].reindex(wf_dates).to_numpy(dtype="float64")
+            for sid in ordered_ids
+        ]
+    )
+
+    alpha_daily = np.zeros((oos_bars, k_count), dtype="float64")
+    annual_weights: List[Dict[str, Any]] = []
+    raw_annual_weights: Dict[int, np.ndarray] = {}
+
+    for j, t_reb in enumerate(rebalance_indices):
+        t_next = rebalance_indices[j + 1] if (j + 1) < len(rebalance_indices) else n
+        train_sharpes = np.zeros(k_count, dtype="float64")
+
+        for k_idx, sid in enumerate(ordered_ids):
+            r_train = signal_r_net[sid][1:t_reb]
+            if len(r_train) <= 1:
+                sr_k = 0.0
+            else:
+                std_k = float(np.std(r_train, ddof=1))
+                if std_k <= 1e-12:
+                    sr_k = 0.0
+                else:
+                    sr_k = (float(np.mean(r_train)) / std_k) * math.sqrt(TRADING_DAYS_PER_YEAR)
+            train_sharpes[k_idx] = sr_k
+
+        pos_sharpes = np.maximum(train_sharpes, 0.0)
+        pos_sum = float(np.sum(pos_sharpes))
+        if pos_sum > 0.0:
+            perf_tilt = pos_sharpes / pos_sum
+        else:
+            perf_tilt = np.full(k_count, ew, dtype="float64")
+
+        raw_w = shrinkage_ew * ew + (1.0 - shrinkage_ew) * perf_tilt
+        alpha = project_boxed_simplex(raw_w, floor=weight_floor, cap=weight_cap)
+
+        seg_start = t_reb - wf_start_idx
+        seg_end = t_next - wf_start_idx
+        alpha_daily[seg_start:seg_end, :] = alpha
+
+        reb_year = int(eval_dates[t_reb].year)
+        raw_annual_weights[reb_year] = alpha.copy()
+        annual_weights.append(
+            {
+                "year": reb_year,
+                "rebalance_date": eval_dates[t_reb].strftime("%Y-%m-%d"),
+                "train_end_date": eval_dates[t_reb - 1].strftime("%Y-%m-%d"),
+                "train_bars": int(t_reb),
+                "weights": {sid: round(float(alpha[i]), 4) for i, sid in enumerate(ordered_ids)},
+                "train_sharpes": {
+                    sid: round(float(train_sharpes[i]), 2) for i, sid in enumerate(ordered_ids)
+                },
+            }
+        )
+
+    wf_scores = np.sum(alpha_daily * state_matrix, axis=1)
+    wf_tiers: List[str] = []
+    wf_weights: List[float] = []
+    wf_regimes: List[int] = []
+    wf_stances: List[str] = []
+    wf_actions: List[str] = []
+
+    prev_regime = 0
+    for val in wf_scores:
+        tier, weight, regime, stance = map_composite_score(float(val))
+        wf_tiers.append(tier)
+        wf_weights.append(weight)
+        wf_regimes.append(regime)
+        wf_stances.append(stance)
+        wf_actions.append(action_from_transition(prev_regime, regime))
+        prev_regime = regime
+
+    wf_daily_signal = pd.DataFrame(
+        {
+            "score": pd.Series(wf_scores, index=wf_dates, dtype="float64"),
+            "tier": pd.Series(wf_tiers, index=wf_dates, dtype="object"),
+            "weight": pd.Series(wf_weights, index=wf_dates, dtype="float64"),
+            "regime": pd.Series(wf_regimes, index=wf_dates, dtype="int64"),
+            "stance_label": pd.Series(wf_stances, index=wf_dates, dtype="object"),
+            "action": pd.Series(wf_actions, index=wf_dates, dtype="object"),
+        },
+        index=wf_dates,
+    )
+
+    # Run all 3 strategies apples-to-apples on wf_market
+    wf_bt = run_strategy_backtest(
+        strategy_id="WF_COMPOSITE",
+        name="Walk-Forward Adaptive Composite",
+        eval_market=wf_market,
+        weights=wf_daily_signal["weight"],
+        regimes=wf_daily_signal["regime"],
+        actions=wf_daily_signal["action"],
+        stance_labels=wf_daily_signal["stance_label"],
+        full_actions=wf_daily_signal["action"],
+        tx_cost=tx_cost,
+        initial_capital=initial_capital,
+        is_benchmark=False,
+    )
+
+    ew_comp_wf = composite.df.reindex(wf_dates)
+    ew_oos_bt = run_strategy_backtest(
+        strategy_id="EW_COMPOSITE_OOS",
+        name="Equal-Weight Composite (WF OOS)",
+        eval_market=wf_market,
+        weights=ew_comp_wf["weight"],
+        regimes=ew_comp_wf["regime"],
+        actions=ew_comp_wf["action"],
+        stance_labels=ew_comp_wf["stance_label"],
+        full_actions=composite.df["action"],
+        tx_cost=tx_cost,
+        initial_capital=initial_capital,
+        is_benchmark=False,
+    )
+
+    bh_weights = pd.Series(1.0, index=wf_dates, dtype="float64")
+    bh_regimes = pd.Series(1, index=wf_dates, dtype="int64")
+    bh_actions = pd.Series("HOLD", index=wf_dates, dtype="object")
+    bh_stances = pd.Series("LONG", index=wf_dates, dtype="object")
+    bh_oos_bt = run_strategy_backtest(
+        strategy_id="GLD_BH_OOS",
+        name="GLD Buy & Hold (WF OOS)",
+        eval_market=wf_market,
+        weights=bh_weights,
+        regimes=bh_regimes,
+        actions=bh_actions,
+        stance_labels=bh_stances,
+        full_actions=bh_actions,
+        tx_cost=0.0,
+        initial_capital=initial_capital,
+        is_benchmark=True,
+    )
+
+    wf_comp_metrics = _wf_comparison_metrics(wf_bt, is_benchmark=False)
+    ew_comp_metrics = _wf_comparison_metrics(ew_oos_bt, is_benchmark=False)
+    bh_comp_metrics = _wf_comparison_metrics(bh_oos_bt, is_benchmark=True)
+
+    deltas = {
+        "wf_minus_ew_sharpe": round(
+            wf_comp_metrics["sharpe_ratio"] - ew_comp_metrics["sharpe_ratio"], 2
+        ),
+        "wf_minus_ew_cagr_pct": round(
+            wf_comp_metrics["cagr_pct"] - ew_comp_metrics["cagr_pct"], 2
+        ),
+        "wf_minus_ew_max_dd_pct": round(
+            wf_comp_metrics["max_drawdown_pct"] - ew_comp_metrics["max_drawdown_pct"], 2
+        ),
+        "wf_minus_bh_sharpe": round(
+            wf_comp_metrics["sharpe_ratio"] - bh_comp_metrics["sharpe_ratio"], 2
+        ),
+        "wf_minus_bh_cagr_pct": round(
+            wf_comp_metrics["cagr_pct"] - bh_comp_metrics["cagr_pct"], 2
+        ),
+    }
+
+    current_snapshot = {
+        "as_of_date": eval_dates[-1].strftime("%Y-%m-%d"),
+        "rebalance_year": int(annual_weights[-1]["year"]),
+        "score": round(float(wf_scores[-1]), 3),
+        "tier": str(wf_tiers[-1]),
+        "weight": round(float(wf_weights[-1]), 2),
+        "stance_label": str(wf_stances[-1]),
+        "live_alerts_source": "COMPOSITE",
+    }
+
+    wf_payload: Dict[str, Any] = {
+        "available": True,
+        "config": wf_config,
+        "start_idx": int(wf_start_idx),
+        "start_date": eval_dates[wf_start_idx].strftime("%Y-%m-%d"),
+        "end_date": eval_dates[-1].strftime("%Y-%m-%d"),
+        "initial_train_start_date": eval_dates[0].strftime("%Y-%m-%d"),
+        "initial_train_end_date": eval_dates[wf_start_idx - 1].strftime("%Y-%m-%d"),
+        "initial_train_bars": int(wf_start_idx),
+        "oos_bars": int(oos_bars),
+        "rebalance_count": int(len(rebalance_indices)),
+        "comparison": {
+            "wf_composite": wf_comp_metrics,
+            "ew_composite": ew_comp_metrics,
+            "gld_bh": bh_comp_metrics,
+        },
+        "deltas": deltas,
+        "current_snapshot": current_snapshot,
+        "signal_ids": ordered_ids,
+        "annual_weights": annual_weights,
+        "curves": {
+            "wf_equity": _series_to_clean_list(wf_bt.daily["equity"], ndigits=2),
+            "wf_drawdown": _series_to_clean_list(wf_bt.daily["drawdown_pct"], ndigits=2),
+            "ew_equity": _series_to_clean_list(ew_oos_bt.daily["equity"], ndigits=2),
+            "ew_drawdown": _series_to_clean_list(ew_oos_bt.daily["drawdown_pct"], ndigits=2),
+            "bh_equity": _series_to_clean_list(bh_oos_bt.daily["equity"], ndigits=2),
+            "bh_drawdown": _series_to_clean_list(bh_oos_bt.daily["drawdown_pct"], ndigits=2),
+        },
+    }
+
+    return WalkForwardRun(
+        payload=wf_payload,
+        wf_result=wf_bt,
+        ew_result=ew_oos_bt,
+        bh_result=bh_oos_bt,
+        wf_daily_signal=wf_daily_signal,
+        raw_annual_weights=raw_annual_weights,
+    )
+
+
+def compute_walk_forward_validation(
+    eval_market: pd.DataFrame,
+    signal_outputs: Dict[str, SignalOutput],
+    composite: CompositeOutput,
+    results: Dict[str, BacktestResult],
+    min_train_days: int = WF_MIN_TRAIN_DAYS,
+    shrinkage_ew: float = WF_SHRINKAGE_EW,
+    weight_floor: float = WF_WEIGHT_FLOOR,
+    weight_cap: float = WF_WEIGHT_CAP,
+    tx_cost: float = TX_COST_ONE_WAY,
+    initial_capital: float = INITIAL_CAPITAL,
+) -> Dict[str, Any]:
+    """Compute regularized expanding walk-forward adaptive composite validation payload."""
+    return run_walk_forward_backtest(
+        eval_market=eval_market,
+        signal_outputs=signal_outputs,
+        composite=composite,
+        results=results,
+        min_train_days=min_train_days,
+        shrinkage_ew=shrinkage_ew,
+        weight_floor=weight_floor,
+        weight_cap=weight_cap,
+        tx_cost=tx_cost,
+        initial_capital=initial_capital,
+    ).payload
+
+
 def run_full_backtest_pipeline(
     dataset: MarketDataset,
     signal_outputs: Dict[str, SignalOutput],
@@ -485,6 +1085,8 @@ def run_full_backtest_pipeline(
     warmup_days: int = WARMUP_TRADING_DAYS,
     tx_cost: float = TX_COST_ONE_WAY,
     output_path: Optional[Path] = DASHBOARD_PAYLOAD_PATH,
+    validation_is_ratio: float = VALIDATION_IS_RATIO,
+    wf_min_train_days: int = WF_MIN_TRAIN_DAYS,
 ) -> Tuple[Dict[str, Any], Dict[str, BacktestResult]]:
     """Run backtests for all 8 signals, Composite, and GLD Buy & Hold, and build dashboard payload."""
     full_df = dataset.frame
@@ -688,6 +1290,26 @@ def run_full_backtest_pipeline(
 
     recent_events.sort(key=lambda e: (e["date"], e["id"] == "COMPOSITE"), reverse=True)
 
+    # 7. Validation: 70/30 Chronological IS vs. OOS Scorecard & Expanding Walk-Forward Adaptive Composite
+    split_70_30_payload = compute_is_oos_split_validation(
+        eval_market=eval_market,
+        results=results,
+        is_ratio=validation_is_ratio,
+        initial_capital=INITIAL_CAPITAL,
+    )
+    walk_forward_payload = compute_walk_forward_validation(
+        eval_market=eval_market,
+        signal_outputs=signal_outputs,
+        composite=composite,
+        results=results,
+        min_train_days=wf_min_train_days,
+        shrinkage_ew=WF_SHRINKAGE_EW,
+        weight_floor=WF_WEIGHT_FLOOR,
+        weight_cap=WF_WEIGHT_CAP,
+        tx_cost=tx_cost,
+        initial_capital=INITIAL_CAPITAL,
+    )
+
     now_utc = datetime.now(timezone.utc)
     now_hkt = now_utc.astimezone(ZoneInfo(DEFAULT_TIMEZONE))
 
@@ -761,6 +1383,10 @@ def run_full_backtest_pipeline(
         "data_quality": {
             **dataset.quality,
             "eval_window_nulls": eval_nulls,
+        },
+        "validation": {
+            "split_70_30": split_70_30_payload,
+            "walk_forward": walk_forward_payload,
         },
     }
 

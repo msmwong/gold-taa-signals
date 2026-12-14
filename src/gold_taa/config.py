@@ -70,6 +70,13 @@ INITIAL_CAPITAL = 10_000.0
 HISTORY_CHART_BARS = 1260  # ~5 years of daily trading bars
 RECENT_TRADES_LIMIT = 15
 
+# Validation (70/30 IS vs. OOS) & Regularized Expanding Walk-Forward settings
+VALIDATION_IS_RATIO = 0.70
+WF_MIN_TRAIN_DAYS = 1260      # 5 trading years minimum initial training window
+WF_SHRINKAGE_EW = 0.50        # 50% Equal-Weight + 50% positive-Sharpe performance tilt
+WF_WEIGHT_FLOOR = 0.03        # Minimum signal weight
+WF_WEIGHT_CAP = 0.25          # Maximum signal weight
+
 # Timezone & alerting defaults (recipients supplied via ALERT_TO_EMAIL secret / --to flag)
 DEFAULT_TIMEZONE = "Asia/Hong_Kong"
 DEFAULT_RECIPIENT_EMAIL = os.environ.get("ALERT_TO_EMAIL", "")

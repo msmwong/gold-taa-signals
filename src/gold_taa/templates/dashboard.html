@@ -331,6 +331,18 @@
       animation: alertPulse 2s ease-in-out infinite;
     }
 
+    /* View 5: Validation & Walk-Forward helpers */
+    .wf-bar-seg {
+      transition: opacity 120ms ease, filter 120ms ease;
+      cursor: pointer;
+    }
+    .wf-bar-seg:hover {
+      filter: brightness(1.12);
+    }
+    .wf-bar-seg.dimmed {
+      opacity: 0.24;
+    }
+
     /* Custom subtle scrollbars */
     ::-webkit-scrollbar { height: 7px; width: 7px; }
     ::-webkit-scrollbar-track { background: var(--content); }
@@ -578,6 +590,179 @@
       <!-- Tab B: Monthly Returns Heatmap -->
       <div id="tab-panel-monthly" class="hidden">
         <div id="main-monthly-heatmap-wrap" class="overflow-x-auto"></div>
+      </div>
+    </section>
+
+    <!-- ==================== VIEW 5: OUT-OF-SAMPLE VALIDATION & WALK-FORWARD ANALYSIS ==================== -->
+    <section id="view-5-validation" class="space-y-4">
+      <!-- Block A: 70/30 In-Sample vs. Out-of-Sample Summary Banner + Split Timeline Bar -->
+      <div class="surface-card p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-end md:justify-between gap-2">
+          <div>
+            <div class="eyebrow">Chronological Out-of-Sample Validation</div>
+            <h2 class="font-editorial text-lg sm:text-xl font-bold mt-0.5" style="color: var(--foreground);">70/30 In-Sample vs. Out-of-Sample Regime Stability</h2>
+          </div>
+          <div id="val-split-meta-pill" class="text-xs font-mono-num" style="color: var(--muted-foreground);"></div>
+        </div>
+
+        <!-- 4 Compact KPI Summary Cards -->
+        <div id="val-split-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3"></div>
+
+        <!-- Proportional 70/30 Visual Split Timeline Bar -->
+        <div class="surface-sub p-3 sm:p-4 space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span class="font-semibold" style="color: var(--foreground);">Chronological Split Timeline</span>
+            <span id="val-timeline-ratio-label" class="font-mono-num" style="color: var(--muted-foreground);"></span>
+          </div>
+          <div id="val-split-timeline-bar" class="w-full h-7 rounded-md overflow-hidden flex relative" style="background: var(--sidebar); border: 1px solid var(--card-border);"></div>
+          <div id="val-split-timeline-ticks" class="relative text-xs font-mono-num pt-1" style="color: var(--muted-foreground);"></div>
+        </div>
+      </div>
+
+      <!-- Block B: Side-by-Side 70/30 IS vs. OOS Scorecard Table -->
+      <div class="surface-card overflow-hidden">
+        <div class="p-4 sm:p-5 border-b flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2" style="border-color: var(--card-border);">
+          <div>
+            <div class="eyebrow">In-Sample vs. Out-of-Sample Attribution</div>
+            <h3 class="font-editorial text-lg font-bold mt-0.5" style="color: var(--foreground);">70/30 Regime Stability Scorecard</h3>
+            <p class="text-xs mt-0.5" style="color: var(--muted-foreground);">Click any signal row (or Equal-Weight Composite) to open the 5-year indicator drilldown.</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-1.5 text-xs">
+            <span class="badge-action badge-buy">Improved OOS</span>
+            <span class="badge-action badge-gold">Robust</span>
+            <span class="badge-action badge-exit">Mild Decay</span>
+            <span class="badge-action badge-sell">Regime Breakdown</span>
+          </div>
+        </div>
+
+        <div class="overflow-x-auto">
+          <table class="data-table" id="val-scorecard-table">
+            <thead>
+              <tr>
+                <th class="sticky-col text-left">Strategy</th>
+                <th class="text-right">IS Hit%</th>
+                <th class="text-right">OOS Hit%</th>
+                <th class="text-right">IS Sharpe</th>
+                <th class="text-right">OOS Sharpe</th>
+                <th class="text-right">Sharpe &Delta;</th>
+                <th class="text-right">IS CAGR</th>
+                <th class="text-right">OOS CAGR</th>
+                <th class="text-right">OOS MaxDD</th>
+                <th class="text-center">Stability</th>
+              </tr>
+            </thead>
+            <tbody id="val-scorecard-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="px-4 sm:px-5 py-3 border-t text-xs" style="border-color: var(--card-border); background: var(--sidebar); color: var(--muted-foreground);">
+          <strong style="color: var(--foreground);">Methodology:</strong> Completed trades are attributed to the regime containing their exit date; daily returns split cleanly at the chronological boundary so compounded wealth satisfies exact boundary continuity <span class="font-mono-num" style="color: var(--foreground);">(1 + IS) &times; (1 + OOS) == 1 + Full</span>.
+        </div>
+      </div>
+
+      <!-- Block C: Pure-OOS Regularized Expanding Walk-Forward Benchmark -->
+      <div id="val-wf-block" class="surface-card p-4 sm:p-5 space-y-5">
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-3">
+          <div>
+            <div class="eyebrow">Zero Look-Ahead Adaptive Benchmark</div>
+            <h3 class="font-editorial text-lg sm:text-xl font-bold mt-0.5" style="color: var(--foreground);">Regularized Expanding Walk-Forward Composite vs. Equal-Weight &amp; GLD</h3>
+            <p id="wf-config-subtitle" class="text-xs mt-1 font-mono-num" style="color: var(--muted-foreground);"></p>
+          </div>
+          <div class="shrink-0">
+            <span class="badge-action badge-gold">Live alerts remain on transparent Equal-Weight Composite</span>
+          </div>
+        </div>
+
+        <!-- 3-Column Comparison Stat Strip -->
+        <div id="wf-comparison-strip" class="grid grid-cols-1 md:grid-cols-3 gap-3"></div>
+
+        <!-- Current Walk-Forward Snapshot Line -->
+        <div id="wf-current-snapshot" class="surface-sub px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 text-xs"></div>
+
+        <!-- Interactive Dual-Pane Pure-OOS Equity & Drawdown Chart -->
+        <div class="space-y-3 pt-2 border-t" style="border-color: var(--card-border);">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-3 text-xs font-semibold">
+              <span class="inline-flex items-center gap-1.5" style="color: var(--foreground);">
+                <span class="w-4 h-0.5 rounded" style="background: var(--chart-6); height: 2.5px;"></span>
+                Walk-Forward Adaptive
+              </span>
+              <span class="inline-flex items-center gap-1.5" style="color: var(--foreground);">
+                <span class="w-4 h-0.5 rounded" style="background: var(--chart-1); height: 2.5px;"></span>
+                Equal-Weight Composite
+              </span>
+              <span class="inline-flex items-center gap-1.5" style="color: var(--muted-foreground);">
+                <span class="w-4" style="border-top: 2px dashed var(--chart-2);"></span>
+                GLD Buy &amp; Hold
+              </span>
+              <span class="inline-flex items-center gap-1.5 font-normal" style="color: var(--muted-foreground);">
+                <span class="w-3" style="border-top: 1.5px dashed var(--border);"></span>
+                Annual Rebalance
+              </span>
+            </div>
+
+            <div class="inline-flex items-center p-0.5 rounded-lg gap-0.5 self-start sm:self-auto" style="background: var(--sidebar); border: 1px solid var(--card-border);" id="wf-scale-group">
+              <button type="button" class="control-btn border-0 active" data-wf-scale="linear">Linear</button>
+              <button type="button" class="control-btn border-0" data-wf-scale="log">Log</button>
+            </div>
+          </div>
+
+          <div id="wf-charts-container" class="relative space-y-2">
+            <div>
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-semibold" style="color: var(--muted-foreground);">Pure-OOS Portfolio Equity ($10,000 Rebased, Net of 5 bps)</span>
+                <span id="wf-chart-range" class="font-mono-num" style="color: var(--muted-foreground);"></span>
+              </div>
+              <div class="w-full h-[270px] sm:h-[300px] relative">
+                <canvas id="wf-equity-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+              </div>
+            </div>
+
+            <div class="pt-1 border-t" style="border-color: var(--card-border);">
+              <div class="flex items-center justify-between text-xs mb-1">
+                <span class="font-semibold" style="color: var(--muted-foreground);">Pure-OOS Underwater Drawdown (%)</span>
+                <span class="font-mono-num" style="color: var(--muted-foreground);">Synchronized peak-to-trough decline</span>
+              </div>
+              <div class="w-full h-[125px] sm:h-[135px] relative">
+                <canvas id="wf-drawdown-canvas" class="w-full h-full block cursor-crosshair"></canvas>
+              </div>
+            </div>
+
+            <div id="wf-tooltip" class="chart-tooltip"></div>
+          </div>
+        </div>
+
+        <!-- Annual Learned Signal Weights (2018-2026) -->
+        <div class="space-y-3 pt-4 border-t" style="border-color: var(--card-border);">
+          <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <div>
+              <div class="eyebrow">Regularized Signal Weight Evolution (50% EW Shrinkage &middot; [3%, 25%] Bounds)</div>
+              <h4 class="font-editorial text-base sm:text-lg font-bold mt-0.5" style="color: var(--foreground);" id="wf-weights-title">Annual Learned Signal Weights (2018&ndash;2026)</h4>
+              <p class="text-xs mt-0.5" style="color: var(--muted-foreground);">Hover any segment or cell to inspect exact learned weight vs. 12.5% equal-weight baseline and trailing training Sharpe (SR<sub>k</sub>).</p>
+            </div>
+            <div class="inline-flex items-center p-0.5 rounded-lg gap-0.5 self-start sm:self-auto" style="background: var(--sidebar); border: 1px solid var(--card-border);">
+              <button type="button" class="control-btn border-0 active" id="wf-weights-tab-bars">100% Stacked Bars</button>
+              <button type="button" class="control-btn border-0" id="wf-weights-tab-matrix">Weight Matrix</button>
+            </div>
+          </div>
+
+          <div id="wf-weights-container" class="relative space-y-3">
+            <!-- Panel 1: 100% Stacked Horizontal Bar Chart -->
+            <div id="wf-weights-bars-panel" class="space-y-3">
+              <div id="wf-weights-legend" class="flex flex-wrap items-center gap-1.5"></div>
+              <div id="wf-weights-bars-wrap" class="space-y-2"></div>
+            </div>
+
+            <!-- Panel 2: Weight Allocation Heatmap Matrix Table -->
+            <div id="wf-weights-matrix-panel" class="hidden overflow-x-auto">
+              <div id="wf-weights-matrix-wrap"></div>
+            </div>
+
+            <div id="wf-weights-tooltip" class="chart-tooltip"></div>
+          </div>
+
+          <div id="wf-weights-footnote" class="text-xs font-mono-num pt-1" style="color: var(--muted-foreground);"></div>
+        </div>
       </div>
     </section>
 
@@ -3402,6 +3587,975 @@
       }
 
       /* =====================================================================
+         8B. VIEW 5: OUT-OF-SAMPLE VALIDATION & WALK-FORWARD ANALYSIS
+         ===================================================================== */
+      const VALIDATION = DATA.validation || null;
+
+      const wfState = {
+        scale: "linear",
+        hoverIdx: null,
+        weightsMode: "bars",
+        focusedSignal: null
+      };
+
+      const WF_SIGNAL_COLOR_SPEC = {
+        TREND_MA_CROSS: { css: "var(--chart-3)", token: "--chart-3" },
+        TSMOM_BREAKOUT: { css: "var(--success)", token: "--success" },
+        RSI_REGIME: { css: "var(--chart-4)", token: "--chart-4" },
+        ZSCORE_BBANDS: { css: "var(--chart-2)", token: "--chart-2" },
+        USD_INVERSE: { css: "var(--chart-5)", token: "--chart-5" },
+        REAL_YIELD_PROXY: { css: "var(--error)", token: "--error" },
+        GOLD_SPX_RS: { css: "var(--primary)", token: "--primary" },
+        SAFE_HAVEN_STRESS: { css: "var(--chart-6)", token: "--chart-6" }
+      };
+
+      function getSignalWeightInk(sigId) {
+        const spec = WF_SIGNAL_COLOR_SPEC[sigId];
+        const raw = spec ? cssVar(spec.token) : "#94A3B8";
+        const rgb = resolveCssColorToRgb(raw);
+        if (!rgb) return "#0B0E14";
+        const lum = (0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]) / 255;
+        return lum > 0.54 ? "#0B0E14" : "#FFFFFF";
+      }
+
+      function renderStabilityBadge(label) {
+        const s = String(label || "");
+        if (s === "Improved OOS") return `<span class="badge-action badge-buy">Improved OOS</span>`;
+        if (s === "Robust") return `<span class="badge-action badge-gold">Robust</span>`;
+        if (s === "Mild Decay") return `<span class="badge-action badge-exit">Mild Decay</span>`;
+        if (s === "Regime Breakdown") return `<span class="badge-action badge-sell">Regime Breakdown</span>`;
+        return `<span class="badge-action badge-hold">${escHtml(s || "—")}</span>`;
+      }
+
+      function renderValidationSplitBlocks() {
+        const section = document.getElementById("view-5-validation");
+        if (!VALIDATION || !VALIDATION.split_70_30) {
+          if (section) section.classList.add("hidden");
+          return;
+        }
+        section.classList.remove("hidden");
+
+        const s70 = VALIDATION.split_70_30;
+        const sum = s70.summary || {};
+        const scorecard = Array.isArray(s70.scorecard) ? s70.scorecard : [];
+        const compRow = scorecard.find(r => r.id === "COMPOSITE") || {};
+
+        const isPct = Math.round((Number(s70.is_ratio) || 0.7) * 100);
+        const oosPct = Math.round((Number(s70.oos_ratio) || 0.3) * 100);
+        const totalBars = (Number(s70.is_bars) || 0) + (Number(s70.oos_bars) || 0);
+
+        document.getElementById("val-split-meta-pill").textContent =
+          `${totalBars.toLocaleString()} Eval Bars \u00B7 Avg Signal Sharpe ${fmtNum(sum.avg_is_sharpe, 2)} \u2192 ${fmtNum(sum.avg_oos_sharpe, 2)} (${fmtNum(sum.avg_sharpe_delta, 2, true)})`;
+
+        const healthyCount = (Number(sum.improved_oos_count) || 0) + (Number(sum.robust_count) || 0);
+        const sigTotal = Number(sum.signal_count) || 8;
+        const breakdownCount = Number(sum.breakdown_count) || 0;
+        const mildDecayCount = Number(sum.mild_decay_count) || 0;
+
+        const kpiCards = [
+          {
+            eyebrow: `In-Sample (${isPct}%)`,
+            hero: `${(Number(s70.is_bars) || 0).toLocaleString()} bars`,
+            heroColor: "var(--foreground)",
+            badge: "TRAINING",
+            badgeCls: "badge-hold",
+            sub: `${s70.is_start_date || "—"} \u2192 ${s70.is_end_date || "—"}`
+          },
+          {
+            eyebrow: `Out-of-Sample (${oosPct}%)`,
+            hero: `${(Number(s70.oos_bars) || 0).toLocaleString()} bars`,
+            heroColor: "var(--chart-6)",
+            badge: "VALIDATION",
+            badgeCls: "badge-buy",
+            sub: `${s70.oos_start_date || "—"} \u2192 ${s70.oos_end_date || "—"}`
+          },
+          {
+            eyebrow: "Signals Improved / Robust",
+            hero: `${healthyCount} / ${sigTotal}`,
+            heroColor: healthyCount >= Math.ceil(sigTotal / 2) ? "var(--success)" : "var(--warning)",
+            badge: `${sum.improved_oos_count || 0} IMP \u00B7 ${sum.robust_count || 0} ROB`,
+            badgeCls: "badge-gold",
+            sub: `${breakdownCount} Regime Breakdown${mildDecayCount > 0 ? ` \u00B7 ${mildDecayCount} Mild Decay` : ""}`
+          },
+          {
+            eyebrow: "Equal-Weight Composite",
+            hero: `${fmtNum(compRow.is_sharpe, 2)} \u2192 ${fmtNum(compRow.oos_sharpe, 2)}`,
+            heroColor: "var(--primary)",
+            badgeHtml: renderStabilityBadge(sum.composite_stability || compRow.stability),
+            sub: `Sharpe \u0394 ${fmtNum(compRow.sharpe_delta, 2, true)} \u00B7 OOS CAGR ${fmtPct(compRow.oos_cagr_pct, 2, true)}`
+          }
+        ];
+
+        document.getElementById("val-split-kpis").innerHTML = kpiCards.map(c => `
+          <div class="surface-sub p-3.5 flex flex-col justify-between gap-2">
+            <div class="flex items-start justify-between gap-2">
+              <span class="eyebrow">${escHtml(c.eyebrow)}</span>
+              ${c.badgeHtml ? c.badgeHtml : `<span class="badge-action ${c.badgeCls}">${escHtml(c.badge)}</span>`}
+            </div>
+            <div class="font-mono-num text-lg sm:text-xl font-bold leading-tight" style="color: ${c.heroColor};">${escHtml(c.hero)}</div>
+            <div class="text-xs font-mono-num pt-1.5 border-t" style="border-color: var(--card-border); color: var(--muted-foreground);">${escHtml(c.sub)}</div>
+          </div>
+        `).join("");
+
+        // Proportional 70/30 Timeline Bar
+        document.getElementById("val-timeline-ratio-label").textContent =
+          `IS ${isPct}% (${(s70.is_bars || 0).toLocaleString()}d) | OOS ${oosPct}% (${(s70.oos_bars || 0).toLocaleString()}d)`;
+
+        document.getElementById("val-split-timeline-bar").innerHTML = `
+          <div class="h-full flex items-center justify-center px-2 font-mono-num text-xs font-bold truncate" style="width: ${isPct}%; background: color-mix(in srgb, var(--primary) 26%, var(--sidebar)); color: var(--foreground); border-right: 2px solid var(--primary);">
+            <span>${isPct}% In-Sample</span>
+          </div>
+          <div class="h-full flex items-center justify-center px-2 font-mono-num text-xs font-bold truncate" style="width: ${oosPct}%; background: color-mix(in srgb, var(--chart-6) 28%, var(--sidebar)); color: var(--foreground);">
+            <span>${oosPct}% OOS</span>
+          </div>
+        `;
+
+        document.getElementById("val-split-timeline-ticks").innerHTML = `
+          <div class="hidden sm:block relative h-5">
+            <span class="absolute left-0 top-0">${escHtml(s70.is_start_date || "—")}</span>
+            <span class="absolute top-0 -translate-x-1/2 font-semibold" style="left: ${isPct}%; color: var(--primary);">Split: ${escHtml(s70.oos_start_date || "—")}</span>
+            <span class="absolute right-0 top-0">${escHtml(s70.oos_end_date || "—")}</span>
+          </div>
+          <div class="flex sm:hidden flex-wrap items-center justify-between gap-2">
+            <span>${escHtml(s70.is_start_date || "—")}</span>
+            <span class="font-semibold" style="color: var(--primary);">Split: ${escHtml(s70.oos_start_date || "—")}</span>
+            <span>${escHtml(s70.oos_end_date || "—")}</span>
+          </div>
+        `;
+
+        // Block B: 10-row 70/30 Scorecard Table
+        const tbody = document.getElementById("val-scorecard-tbody");
+        tbody.innerHTML = scorecard.map(row => {
+          const isComp = row.category === "composite" || row.id === "COMPOSITE";
+          const isBench = row.category === "benchmark" || row.id === "GLD_BH";
+          const clickable = !isBench;
+          const trClass = isComp
+            ? "signal-row summary-composite"
+            : isBench
+              ? "summary-benchmark"
+              : "signal-row";
+          const stickyStyle = isComp
+            ? "border-left: 3px solid var(--primary);"
+            : isBench
+              ? "border-left: 3px solid var(--chart-2);"
+              : "";
+
+          const isHitHtml = row.is_hit_rate_pct == null
+            ? `<span style="color: var(--muted-foreground);">—</span>`
+            : `<div style="color: var(--foreground);">${fmtPct(row.is_hit_rate_pct, 1, false)}</div><div class="text-xs" style="color: var(--muted-foreground);">${row.is_trades ?? 0} trades</div>`;
+
+          const oosHitHtml = row.oos_hit_rate_pct == null
+            ? `<span style="color: var(--muted-foreground);">—</span>`
+            : `<div style="color: var(--foreground);">${fmtPct(row.oos_hit_rate_pct, 1, false)}</div><div class="text-xs" style="color: var(--muted-foreground);">${row.oos_trades ?? 0} trades</div>`;
+
+          const subMeta = isComp
+            ? `<span class="badge-action badge-gold">TAA</span> <span class="text-xs font-mono-num" style="color: var(--muted-foreground);">Equal-Weight 8-Signal</span>`
+            : isBench
+              ? `<span class="mandate-tag mandate-lf">${escHtml(row.mandate || "L/O")}</span> <span class="text-xs font-mono-num" style="color: var(--muted-foreground);">Passive Gold Benchmark</span>`
+              : `${renderPillarPill(row.pillar, true)} ${renderMandateTag(row.mandate)}`;
+
+          return `
+            <tr class="${trClass}" ${clickable ? `data-val-sig="${escHtml(row.id)}"` : ""}>
+              <td class="sticky-col" style="${stickyStyle}">
+                <div class="flex flex-col gap-1">
+                  <div class="font-semibold text-[13px]" style="color: ${isComp ? "var(--primary)" : "var(--foreground)"};">${escHtml(isComp ? "Equal-Weight Composite TAA" : row.name)}</div>
+                  <div class="flex items-center gap-1.5">${subMeta}</div>
+                </div>
+              </td>
+              <td class="text-right font-mono-num">${isHitHtml}</td>
+              <td class="text-right font-mono-num">${oosHitHtml}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: ${signColor(row.is_sharpe)};">${fmtNum(row.is_sharpe, 2)}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: ${signColor(row.oos_sharpe)};">${fmtNum(row.oos_sharpe, 2)}</td>
+              <td class="text-right font-mono-num font-bold" style="color: ${signColor(row.sharpe_delta)};">${fmtNum(row.sharpe_delta, 2, true)}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: ${signColor(row.is_cagr_pct)};">${fmtPct(row.is_cagr_pct, 2, true)}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: ${signColor(row.oos_cagr_pct)};">${fmtPct(row.oos_cagr_pct, 2, true)}</td>
+              <td class="text-right font-mono-num font-semibold" style="color: var(--error);">${fmtPct(row.oos_max_dd_pct, 2, false)}</td>
+              <td class="text-center">${renderStabilityBadge(row.stability)}</td>
+            </tr>
+          `;
+        }).join("");
+
+        tbody.querySelectorAll("tr[data-val-sig]").forEach(tr => {
+          tr.addEventListener("click", () => openDrilldown(tr.getAttribute("data-val-sig")));
+        });
+      }
+
+      function renderWalkForwardCardsAndSnapshot() {
+        const wfBlock = document.getElementById("val-wf-block");
+        const wf = VALIDATION && VALIDATION.walk_forward;
+        if (!wf || !wf.available) {
+          if (wfBlock) wfBlock.classList.add("hidden");
+          return;
+        }
+        wfBlock.classList.remove("hidden");
+
+        const cfg = wf.config || {};
+        const comp = wf.comparison || {};
+        const deltas = wf.deltas || {};
+        const curves = wf.curves || {};
+
+        document.getElementById("wf-config-subtitle").textContent =
+          `Pure-OOS ${wf.start_date || "—"} \u2192 ${wf.end_date || "—"} (${(wf.oos_bars || 0).toLocaleString()} bars) \u00B7 Min Train ${(cfg.min_train_days || 1260).toLocaleString()}d \u00B7 ${Math.round((cfg.shrinkage_ew || 0.5) * 100)}% EW Shrinkage \u00B7 [${Math.round((cfg.weight_floor || 0.03) * 100)}%, ${Math.round((cfg.weight_cap || 0.25) * 100)}%] Bounds \u00B7 ${wf.rebalance_count || 0}\u00D7 Annual Rebalance \u00B7 5 bps Cost`;
+
+        const lastVal = arr => (Array.isArray(arr) && arr.length ? arr[arr.length - 1] : null);
+        const cards = [
+          {
+            key: "wf_composite",
+            title: "Walk-Forward Adaptive Composite",
+            swatchStyle: "background: var(--chart-6);",
+            accentBorder: "border-top: 3px solid var(--chart-6);",
+            m: comp.wf_composite || {},
+            finalEq: lastVal(curves.wf_equity),
+            badge: `\u0394 vs EW: ${fmtNum(deltas.wf_minus_ew_sharpe, 2, true)} SR`,
+            badgeCls: Number(deltas.wf_minus_ew_sharpe) >= 0 ? "badge-buy" : "badge-hold",
+            extraNote: `MaxDD vs EW: ${fmtNum(deltas.wf_minus_ew_max_dd_pct, 2, true)} pp`
+          },
+          {
+            key: "ew_composite",
+            title: "Equal-Weight Composite (Live)",
+            swatchStyle: "background: var(--chart-1);",
+            accentBorder: "border-top: 3px solid var(--chart-1);",
+            m: comp.ew_composite || {},
+            finalEq: lastVal(curves.ew_equity),
+            badge: "LIVE ALERTS",
+            badgeCls: "badge-gold",
+            extraNote: `PF ${fmtNum((comp.ew_composite || {}).profit_factor, 2)} \u00B7 In Mkt ${fmtPct((comp.ew_composite || {}).time_in_market_pct, 1, false)}`
+          },
+          {
+            key: "gld_bh",
+            title: "GLD Buy & Hold",
+            swatchStyle: "border-top: 2px dashed var(--chart-2); height: 0px;",
+            accentBorder: "border-top: 3px solid var(--chart-2);",
+            m: comp.gld_bh || {},
+            finalEq: lastVal(curves.bh_equity),
+            badge: "BENCHMARK",
+            badgeCls: "badge-hold",
+            extraNote: `100% Passive \u00B7 Ann. Vol ${fmtPct((comp.gld_bh || {}).ann_vol_pct, 1, false)}`
+          }
+        ];
+
+        document.getElementById("wf-comparison-strip").innerHTML = cards.map(c => {
+          const m = c.m;
+          const isBh = c.key === "gld_bh";
+          return `
+            <div class="surface-sub p-4 flex flex-col justify-between gap-3" style="${c.accentBorder}">
+              <div class="flex items-start justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="w-3.5 h-1 rounded shrink-0" style="${c.swatchStyle}"></span>
+                  <span class="text-sm font-semibold truncate" style="color: var(--foreground);">${escHtml(c.title)}</span>
+                </div>
+                <span class="badge-action ${c.badgeCls} shrink-0">${escHtml(c.badge)}</span>
+              </div>
+
+              <div class="flex items-baseline justify-between gap-2">
+                <div class="font-mono-num text-xl sm:text-2xl font-bold" style="color: var(--foreground);">${fmtCurrency(c.finalEq)}</div>
+                <div class="font-mono-num text-xs font-semibold" style="color: ${signColor(m.total_return_pct)};">${fmtPct(m.total_return_pct, 2, true)} total</div>
+              </div>
+
+              <div class="grid grid-cols-3 gap-x-2 gap-y-2 pt-2 border-t text-xs font-mono-num" style="border-color: var(--card-border);">
+                <div>
+                  <div style="color: var(--muted-foreground);">CAGR</div>
+                  <div class="font-bold" style="color: ${signColor(m.cagr_pct)};">${fmtPct(m.cagr_pct, 2, true)}</div>
+                </div>
+                <div>
+                  <div style="color: var(--muted-foreground);">Sharpe</div>
+                  <div class="font-bold" style="color: var(--foreground);">${fmtNum(m.sharpe_ratio, 2)}</div>
+                </div>
+                <div>
+                  <div style="color: var(--muted-foreground);">MaxDD</div>
+                  <div class="font-bold" style="color: var(--error);">${fmtPct(m.max_drawdown_pct, 2, false)}</div>
+                </div>
+                <div>
+                  <div style="color: var(--muted-foreground);">Hit Rate</div>
+                  <div class="font-semibold" style="color: var(--foreground);">${m.hit_rate_pct == null ? "—" : fmtPct(m.hit_rate_pct, 1, false)}</div>
+                </div>
+                <div>
+                  <div style="color: var(--muted-foreground);">Trades</div>
+                  <div class="font-semibold" style="color: var(--foreground);">${isBh ? "Passive" : (m.total_completed_trades ?? "—")}</div>
+                </div>
+                <div>
+                  <div style="color: var(--muted-foreground);">Ann. Vol</div>
+                  <div class="font-semibold" style="color: var(--foreground);">${fmtPct(m.ann_vol_pct, 1, false)}</div>
+                </div>
+              </div>
+
+              <div class="text-xs font-mono-num pt-1.5 border-t" style="border-color: var(--card-border); color: var(--muted-foreground);">${escHtml(c.extraNote)}</div>
+            </div>
+          `;
+        }).join("");
+
+        // Current WF Snapshot Line
+        const snap = wf.current_snapshot || {};
+        const wfWeightPct = Math.round(Number(snap.weight || 0) * 100);
+        document.getElementById("wf-current-snapshot").innerHTML = `
+          <div class="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+            <span class="eyebrow" style="color: var(--chart-6);">Current Walk-Forward Snapshot (${escHtml(snap.rebalance_year || "—")} Weights)</span>
+            ${renderStanceChip(snap.stance_label)}
+            <span class="font-mono-num" style="color: var(--muted-foreground);">Score <strong style="color: var(--foreground);">${fmtNum(snap.score, 3, true)}</strong></span>
+            <span class="font-mono-num" style="color: var(--muted-foreground);">Tier <strong style="color: var(--foreground);">${escHtml(snap.tier || "—")}</strong></span>
+            <span class="font-mono-num" style="color: var(--muted-foreground);">Target Weight <strong style="color: var(--chart-6);">${wfWeightPct > 0 ? "+" : ""}${wfWeightPct}%</strong></span>
+          </div>
+          <div class="font-mono-num" style="color: var(--muted-foreground);">
+            As-Of ${escHtml(snap.as_of_date || "—")} &middot; Alerts Source: <strong style="color: var(--primary);">Equal-Weight Composite</strong>
+          </div>
+        `;
+      }
+
+      function drawWalkForwardCharts() {
+        const wf = VALIDATION && VALIDATION.walk_forward;
+        if (!wf || !wf.available || !wf.curves) return;
+
+        const eqCanvas = document.getElementById("wf-equity-canvas");
+        const ddCanvas = document.getElementById("wf-drawdown-canvas");
+        if (!eqCanvas || !ddCanvas) return;
+
+        const startIdx = Number(wf.start_idx) || 0;
+        const wfDates = DATES.slice(startIdx);
+        const c = wf.curves;
+        const wfEq = Array.isArray(c.wf_equity) ? c.wf_equity : [];
+        const ewEq = Array.isArray(c.ew_equity) ? c.ew_equity : [];
+        const bhEq = Array.isArray(c.bh_equity) ? c.bh_equity : [];
+        const wfDd = Array.isArray(c.wf_drawdown) ? c.wf_drawdown : [];
+        const ewDd = Array.isArray(c.ew_drawdown) ? c.ew_drawdown : [];
+        const bhDd = Array.isArray(c.bh_drawdown) ? c.bh_drawdown : [];
+
+        const N = Math.min(wfDates.length, wfEq.length, ewEq.length, bhEq.length);
+        if (N < 2) return;
+
+        document.getElementById("wf-chart-range").textContent = `${wfDates[0]} \u2192 ${wfDates[N - 1]} (${N.toLocaleString()} pure-OOS bars)`;
+
+        const dateToIdx = new Map();
+        for (let i = 0; i < N; i++) dateToIdx.set(wfDates[i], i);
+
+        const annualWeights = Array.isArray(wf.annual_weights) ? wf.annual_weights : [];
+        const rebalMarkers = annualWeights
+          .map(aw => ({ year: aw.year, date: aw.rebalance_date, idx: dateToIdx.get(aw.rebalance_date) }))
+          .filter(m => m.idx != null && m.idx >= 0 && m.idx < N);
+
+        const seriesList = [
+          { id: "GLD_BH", label: "GLD Buy & Hold", token: "--chart-2", width: 1.6, dash: [6, 4], eq: bhEq, dd: bhDd },
+          { id: "EW", label: "Equal-Weight Composite", token: "--chart-1", width: 2.2, dash: [], eq: ewEq, dd: ewDd },
+          { id: "WF", label: "Walk-Forward Adaptive", token: "--chart-6", width: 2.4, dash: [], eq: wfEq, dd: wfDd }
+        ];
+
+        const gridCol = cssVar("--card-border");
+        const mutedCol = cssVar("--muted-foreground");
+
+        /* --- TOP PANE: PURE-OOS EQUITY CURVES --- */
+        const { ctx, w, h } = setupHiDpiCanvas(eqCanvas);
+        ctx.clearRect(0, 0, w, h);
+
+        const pad = { top: 20, right: w < 480 ? 54 : 64, bottom: 26, left: w < 480 ? 54 : 66 };
+        const pw = Math.max(20, w - pad.left - pad.right);
+        const ph = Math.max(20, h - pad.top - pad.bottom);
+
+        let minVal = Infinity, maxVal = -Infinity;
+        for (const s of seriesList) {
+          for (let i = 0; i < N; i++) {
+            const v = s.eq[i];
+            if (v != null && isFinite(v)) {
+              if (v < minVal) minVal = v;
+              if (v > maxVal) maxVal = v;
+            }
+          }
+        }
+        if (!isFinite(minVal) || minVal === maxVal) { minVal = 9000; maxVal = 12000; }
+
+        const useLog = wfState.scale === "log" && minVal > 0;
+        const yMin = useLog ? minVal * 0.94 : minVal - (maxVal - minVal) * 0.08;
+        const yMax = useLog ? maxVal * 1.06 : maxVal + (maxVal - minVal) * 0.08;
+
+        const xOf = idx => pad.left + (idx / (N - 1)) * pw;
+        const yOf = val => {
+          if (useLog) {
+            const lv = Math.log(Math.max(1, val));
+            const lmin = Math.log(Math.max(1, yMin));
+            const lmax = Math.log(Math.max(2, yMax));
+            return pad.top + ph * (1 - (lv - lmin) / (lmax - lmin));
+          }
+          return pad.top + ph * (1 - (val - yMin) / (yMax - yMin));
+        };
+
+        // Horizontal gridlines & Y ticks
+        ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace";
+        ctx.textAlign = "right";
+        ctx.textBaseline = "middle";
+        const ySteps = 5;
+        for (let i = 0; i <= ySteps; i++) {
+          const frac = i / ySteps;
+          const val = useLog
+            ? Math.exp(Math.log(yMin) + frac * (Math.log(yMax) - Math.log(yMin)))
+            : yMin + frac * (yMax - yMin);
+          const y = yOf(val);
+          ctx.save();
+          ctx.strokeStyle = gridCol;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(w - pad.right, y);
+          ctx.stroke();
+          ctx.restore();
+
+          ctx.fillStyle = mutedCol;
+          ctx.fillText("$" + (val >= 1000 ? (val / 1000).toFixed(val >= 20000 ? 0 : 1) + "k" : Math.round(val)), pad.left - 8, y);
+        }
+
+        // $10,000 Reference Line
+        if (10000 >= yMin && 10000 <= yMax) {
+          const y10 = yOf(10000);
+          ctx.save();
+          ctx.strokeStyle = cssAlpha("--muted-foreground", 0.45);
+          ctx.lineWidth = 1.2;
+          ctx.setLineDash([4, 4]);
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y10);
+          ctx.lineTo(w - pad.right, y10);
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Vertical dashed rebalance-year markers
+        let lastRebalLblX = -999;
+        ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "bottom";
+        for (const rm of rebalMarkers) {
+          if (rm.idx === 0) continue;
+          const rx = xOf(rm.idx);
+          ctx.save();
+          ctx.strokeStyle = cssAlpha("--border", 0.72);
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 4]);
+          ctx.beginPath();
+          ctx.moveTo(rx, pad.top);
+          ctx.lineTo(rx, pad.top + ph);
+          ctx.stroke();
+          ctx.restore();
+
+          if (rx - lastRebalLblX >= 38 && rx > pad.left + 16 && rx < w - pad.right - 16) {
+            ctx.fillStyle = mutedCol;
+            ctx.fillText("'" + String(rm.year).slice(-2), rx, pad.top - 3);
+            lastRebalLblX = rx;
+          }
+        }
+
+        // Bottom axis baseline
+        ctx.strokeStyle = gridCol;
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(pad.left, pad.top + ph);
+        ctx.lineTo(w - pad.right, pad.top + ph);
+        ctx.stroke();
+
+        // Subtle teal area fill under Walk-Forward curve
+        ctx.save();
+        const wfGrad = ctx.createLinearGradient(0, pad.top, 0, pad.top + ph);
+        wfGrad.addColorStop(0, cssAlpha("--chart-6", 0.14));
+        wfGrad.addColorStop(1, cssAlpha("--chart-6", 0.0));
+        ctx.fillStyle = wfGrad;
+        ctx.beginPath();
+        ctx.moveTo(xOf(0), pad.top + ph);
+        for (let i = 0; i < N; i++) ctx.lineTo(xOf(i), yOf(wfEq[i]));
+        ctx.lineTo(xOf(N - 1), pad.top + ph);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        // Draw Equity Curves
+        for (const s of seriesList) {
+          ctx.save();
+          ctx.strokeStyle = cssVar(s.token);
+          ctx.lineWidth = s.width;
+          ctx.lineJoin = "round";
+          ctx.setLineDash(s.dash);
+          ctx.beginPath();
+          for (let i = 0; i < N; i++) {
+            const x = xOf(i), y = yOf(s.eq[i]);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+          ctx.restore();
+        }
+
+        // Right-edge terminal value labels (non-overlapping)
+        const endLabels = seriesList.map(s => ({
+          y: yOf(s.eq[N - 1]),
+          val: s.eq[N - 1],
+          color: cssVar(s.token)
+        })).sort((a, b) => a.y - b.y);
+        let prevY = -999;
+        ctx.font = "700 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        for (const el of endLabels) {
+          const ly = Math.max(pad.top + 8, Math.min(pad.top + ph - 8, Math.max(el.y, prevY + 15)));
+          prevY = ly;
+          ctx.fillStyle = el.color;
+          ctx.fillText("$" + (el.val / 1000).toFixed(1) + "k", w - pad.right + 6, ly);
+        }
+
+        // X-axis date ticks
+        const xTickCount = w < 480 ? 4 : 6;
+        ctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "top";
+        ctx.fillStyle = mutedCol;
+        for (let i = 0; i < xTickCount; i++) {
+          const idx = Math.round((i / Math.max(1, xTickCount - 1)) * (N - 1));
+          ctx.fillText(wfDates[idx].slice(0, 4), xOf(idx), pad.top + ph + 7);
+        }
+
+        // Hover crosshair on top pane
+        if (wfState.hoverIdx != null && wfState.hoverIdx >= 0 && wfState.hoverIdx < N) {
+          const hx = xOf(wfState.hoverIdx);
+          ctx.save();
+          ctx.strokeStyle = mutedCol;
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(hx, pad.top);
+          ctx.lineTo(hx, pad.top + ph);
+          ctx.stroke();
+          ctx.restore();
+
+          for (const s of seriesList) {
+            const v = s.eq[wfState.hoverIdx];
+            if (v != null && isFinite(v)) {
+              ctx.beginPath();
+              ctx.arc(hx, yOf(v), 4.2, 0, Math.PI * 2);
+              ctx.fillStyle = cssVar(s.token);
+              ctx.fill();
+              ctx.lineWidth = 1.5;
+              ctx.strokeStyle = cssVar("--card");
+              ctx.stroke();
+            }
+          }
+        }
+
+        /* --- BOTTOM PANE: SYNCHRONIZED UNDERWATER DRAWDOWN --- */
+        const { ctx: dctx, w: dw, h: dh } = setupHiDpiCanvas(ddCanvas);
+        dctx.clearRect(0, 0, dw, dh);
+
+        const dpad = { top: 10, right: dw < 480 ? 54 : 64, bottom: 24, left: dw < 480 ? 54 : 66 };
+        const dpw = Math.max(20, dw - dpad.left - dpad.right);
+        const dph = Math.max(20, dh - dpad.top - dpad.bottom);
+
+        let minDD = -5;
+        for (const s of seriesList) {
+          for (let i = 0; i < N; i++) {
+            const v = s.dd[i];
+            if (v != null && v < minDD) minDD = v;
+          }
+        }
+        const ddMin = Math.min(-10, Math.floor(minDD / 10) * 10);
+
+        const dxOf = idx => dpad.left + (idx / (N - 1)) * dpw;
+        const dyOf = val => dpad.top + (val / ddMin) * dph;
+
+        // Horizontal gridlines
+        dctx.font = "600 12px ui-monospace, SFMono-Regular, Menlo, monospace";
+        dctx.textAlign = "right";
+        dctx.textBaseline = "middle";
+        for (const tv of [0, ddMin / 2, ddMin]) {
+          const y = dyOf(tv);
+          dctx.save();
+          dctx.strokeStyle = gridCol;
+          dctx.lineWidth = 1;
+          dctx.setLineDash([3, 3]);
+          dctx.beginPath();
+          dctx.moveTo(dpad.left, y);
+          dctx.lineTo(dw - dpad.right, y);
+          dctx.stroke();
+          dctx.restore();
+
+          dctx.fillStyle = mutedCol;
+          dctx.fillText(Math.round(tv) + "%", dpad.left - 8, y);
+        }
+
+        // Rebalance vertical guides
+        for (const rm of rebalMarkers) {
+          if (rm.idx === 0) continue;
+          const rx = dxOf(rm.idx);
+          dctx.save();
+          dctx.strokeStyle = cssAlpha("--border", 0.55);
+          dctx.lineWidth = 1;
+          dctx.setLineDash([3, 4]);
+          dctx.beginPath();
+          dctx.moveTo(rx, dpad.top);
+          dctx.lineTo(rx, dpad.top + dph);
+          dctx.stroke();
+          dctx.restore();
+        }
+
+        // Fill & Stroke drawdowns
+        for (const s of seriesList) {
+          dctx.save();
+          dctx.fillStyle = cssAlpha(s.id === "GLD_BH" ? "--error" : s.token, s.id === "WF" ? 0.16 : 0.09);
+          dctx.beginPath();
+          dctx.moveTo(dxOf(0), dyOf(0));
+          for (let i = 0; i < N; i++) dctx.lineTo(dxOf(i), dyOf(s.dd[i] ?? 0));
+          dctx.lineTo(dxOf(N - 1), dyOf(0));
+          dctx.closePath();
+          dctx.fill();
+          dctx.restore();
+
+          dctx.save();
+          dctx.strokeStyle = cssVar(s.token);
+          dctx.lineWidth = s.id === "GLD_BH" ? 1.4 : 1.9;
+          dctx.setLineDash(s.dash);
+          dctx.beginPath();
+          for (let i = 0; i < N; i++) {
+            const x = dxOf(i), y = dyOf(s.dd[i] ?? 0);
+            if (i === 0) dctx.moveTo(x, y); else dctx.lineTo(x, y);
+          }
+          dctx.stroke();
+          dctx.restore();
+        }
+
+        // X-axis date ticks
+        dctx.textAlign = "center";
+        dctx.textBaseline = "top";
+        dctx.fillStyle = mutedCol;
+        for (let i = 0; i < xTickCount; i++) {
+          const idx = Math.round((i / Math.max(1, xTickCount - 1)) * (N - 1));
+          dctx.fillText(wfDates[idx].slice(0, 4), dxOf(idx), dpad.top + dph + 6);
+        }
+
+        // Hover crosshair on lower pane
+        if (wfState.hoverIdx != null && wfState.hoverIdx >= 0 && wfState.hoverIdx < N) {
+          const hx = dxOf(wfState.hoverIdx);
+          dctx.save();
+          dctx.strokeStyle = mutedCol;
+          dctx.lineWidth = 1;
+          dctx.setLineDash([4, 3]);
+          dctx.beginPath();
+          dctx.moveTo(hx, dpad.top);
+          dctx.lineTo(hx, dpad.top + dph);
+          dctx.stroke();
+          dctx.restore();
+
+          for (const s of seriesList) {
+            const v = s.dd[wfState.hoverIdx];
+            if (v != null && isFinite(v)) {
+              dctx.beginPath();
+              dctx.arc(hx, dyOf(v), 3.6, 0, Math.PI * 2);
+              dctx.fillStyle = cssVar(s.token);
+              dctx.fill();
+            }
+          }
+        }
+
+        eqCanvas._meta = { pad, pw, N, wfDates, seriesList, annualWeights };
+        ddCanvas._meta = { pad: dpad, pw: dpw, N, wfDates, seriesList, annualWeights };
+      }
+
+      function renderWalkForwardWeights() {
+        const wf = VALIDATION && VALIDATION.walk_forward;
+        if (!wf || !wf.available) return;
+
+        const sigIds = Array.isArray(wf.signal_ids) && wf.signal_ids.length
+          ? wf.signal_ids
+          : SIGNALS.map(s => s.id);
+        const rows = Array.isArray(wf.annual_weights) ? wf.annual_weights : [];
+        if (!rows.length) return;
+
+        const eqWeight = 1 / Math.max(1, sigIds.length); // 0.125
+        const cfg = wf.config || {};
+        const floorPct = Math.round((cfg.weight_floor || 0.03) * 100);
+        const capPct = Math.round((cfg.weight_cap || 0.25) * 100);
+
+        // Legend chips (click to isolate/focus a signal across all years)
+        const legendEl = document.getElementById("wf-weights-legend");
+        legendEl.innerHTML = sigIds.map(id => {
+          const spec = WF_SIGNAL_COLOR_SPEC[id] || { css: "var(--chart-3)" };
+          const isFocused = wfState.focusedSignal === id;
+          return `
+            <button type="button" class="series-chip ${isFocused ? "active" : ""}" data-wf-sig-focus="${escHtml(id)}" style="${isFocused ? `border-color: ${spec.css};` : ""}">
+              <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background: ${spec.css};"></span>
+              <span>${escHtml(SHORT_SIGNAL_NAMES[id] || id)}</span>
+            </button>
+          `;
+        }).join("") + (wfState.focusedSignal ? `<button type="button" class="control-btn" id="wf-weights-clear-focus">Reset Focus</button>` : "");
+
+        legendEl.querySelectorAll("[data-wf-sig-focus]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = btn.getAttribute("data-wf-sig-focus");
+            wfState.focusedSignal = wfState.focusedSignal === id ? null : id;
+            renderWalkForwardWeights();
+          });
+        });
+        const clearBtn = document.getElementById("wf-weights-clear-focus");
+        if (clearBtn) {
+          clearBtn.addEventListener("click", () => {
+            wfState.focusedSignal = null;
+            renderWalkForwardWeights();
+          });
+        }
+
+        // Panel 1: 100% Stacked Horizontal Bar Chart
+        const barsWrap = document.getElementById("wf-weights-bars-wrap");
+        barsWrap.innerHTML = rows.map((row, rIdx) => {
+          const wObj = row.weights || {};
+          const segsHtml = sigIds.map(id => {
+            const w = Number(wObj[id] || 0);
+            const pct = w * 100;
+            const spec = WF_SIGNAL_COLOR_SPEC[id] || { css: "var(--chart-3)" };
+            const ink = getSignalWeightInk(id);
+            const dimmed = wfState.focusedSignal && wfState.focusedSignal !== id;
+            const showLabel = pct >= 10.5;
+            return `
+              <div class="wf-bar-seg h-full flex items-center justify-center overflow-hidden font-mono-num text-xs font-bold select-none ${dimmed ? "dimmed" : ""}"
+                   data-wf-row="${rIdx}" data-wf-sig="${escHtml(id)}"
+                   style="width: ${pct.toFixed(3)}%; background: ${spec.css}; color: ${ink}; border-right: 1px solid var(--card);">
+                ${showLabel ? `${pct.toFixed(0)}%` : ""}
+              </div>
+            `;
+          }).join("");
+
+          return `
+            <div class="flex items-center gap-2.5">
+              <div class="w-12 sm:w-14 shrink-0 font-mono-num text-xs font-bold" style="color: var(--foreground);">${escHtml(row.year)}</div>
+              <div class="flex-1 h-7 rounded-md overflow-hidden flex" style="background: var(--sidebar); border: 1px solid var(--card-border);">
+                ${segsHtml}
+              </div>
+              <div class="hidden md:block w-24 shrink-0 text-right font-mono-num text-xs" style="color: var(--muted-foreground);">
+                ${(row.train_bars || 0).toLocaleString()}d train
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        // Panel 2: Weight Allocation Heatmap Matrix Table
+        const matrixWrap = document.getElementById("wf-weights-matrix-wrap");
+        const headerCells = sigIds.map(id =>
+          `<th class="px-2 py-2 text-right font-mono-num text-xs" style="background: var(--sidebar); color: var(--muted-foreground); border: 1px solid var(--card-border); white-space: nowrap;">${escHtml(SHORT_SIGNAL_NAMES[id] || id)}</th>`
+        ).join("");
+
+        const matrixRows = rows.map((row, rIdx) => {
+          const wObj = row.weights || {};
+          const srObj = row.train_sharpes || {};
+          const cells = sigIds.map(id => {
+            const w = Number(wObj[id] || 0);
+            const pct = w * 100;
+            const diff = w - eqWeight; // vs 12.5%
+            const sr = srObj[id];
+            const atCap = w >= (cfg.weight_cap || 0.25) - 0.004;
+            let bg = "var(--card)";
+            if (diff > 0.005) {
+              const intensity = Math.min(46, Math.round(12 + (diff / 0.125) * 34));
+              bg = `color-mix(in srgb, var(--chart-6) ${intensity}%, var(--card))`;
+            } else if (diff < -0.005) {
+              const intensity = Math.min(36, Math.round(10 + (Math.abs(diff) / 0.095) * 26));
+              bg = `color-mix(in srgb, var(--warning) ${intensity}%, var(--card))`;
+            }
+            return `
+              <td class="px-2 py-1.5 text-right font-mono-num text-xs cursor-default"
+                  data-wf-row="${rIdx}" data-wf-sig="${escHtml(id)}"
+                  style="background: ${bg}; border: 1px solid ${atCap ? "var(--chart-6)" : "var(--card-border)"}; color: var(--foreground); white-space: nowrap;">
+                <div class="${atCap ? "font-bold" : "font-semibold"}">${pct.toFixed(1)}%</div>
+                <div class="text-xs" style="color: var(--muted-foreground);">SR ${fmtNum(sr, 2)}</div>
+              </td>
+            `;
+          }).join("");
+
+          return `
+            <tr>
+              <th class="px-2.5 py-1.5 text-left font-mono-num text-xs font-bold sticky-col" style="background: var(--sidebar); color: var(--foreground); border: 1px solid var(--card-border);">${escHtml(row.year)}</th>
+              <td class="px-2 py-1.5 text-left font-mono-num text-xs" style="background: var(--card); color: var(--muted-foreground); border: 1px solid var(--card-border); white-space: nowrap;">${escHtml(row.rebalance_date)}</td>
+              <td class="px-2 py-1.5 text-right font-mono-num text-xs" style="background: var(--card); color: var(--muted-foreground); border: 1px solid var(--card-border); white-space: nowrap;">${(row.train_bars || 0).toLocaleString()}</td>
+              ${cells}
+            </tr>
+          `;
+        }).join("");
+
+        matrixWrap.innerHTML = `
+          <table class="w-full border-collapse">
+            <thead>
+              <tr>
+                <th class="px-2.5 py-2 text-left text-xs sticky-col" style="background: var(--sidebar); color: var(--muted-foreground); border: 1px solid var(--card-border);">Year</th>
+                <th class="px-2 py-2 text-left text-xs" style="background: var(--sidebar); color: var(--muted-foreground); border: 1px solid var(--card-border); white-space: nowrap;">Rebalance</th>
+                <th class="px-2 py-2 text-right text-xs" style="background: var(--sidebar); color: var(--muted-foreground); border: 1px solid var(--card-border); white-space: nowrap;">Train Bars</th>
+                ${headerCells}
+              </tr>
+            </thead>
+            <tbody>${matrixRows}</tbody>
+          </table>
+        `;
+
+        // Attach hover tooltip listeners to both stacked bar segments and matrix cells
+        const container = document.getElementById("wf-weights-container");
+        const tooltip = document.getElementById("wf-weights-tooltip");
+
+        function bindWeightHover(rootEl) {
+          rootEl.querySelectorAll("[data-wf-row][data-wf-sig]").forEach(el => {
+            el.addEventListener("mousemove", e => {
+              const rIdx = Number(el.getAttribute("data-wf-row"));
+              const sigId = el.getAttribute("data-wf-sig");
+              const row = rows[rIdx];
+              if (!row) return;
+              const w = Number((row.weights && row.weights[sigId]) || 0);
+              const sr = row.train_sharpes ? row.train_sharpes[sigId] : null;
+              const deltaPp = (w - eqWeight) * 100;
+              const sigMeta = SIGNAL_MAP[sigId] || { name: sigId };
+              const spec = WF_SIGNAL_COLOR_SPEC[sigId] || { css: "var(--primary)" };
+
+              tooltip.innerHTML = `
+                <div class="flex items-center justify-between gap-2 pb-1 mb-1 border-b" style="border-color: var(--card-border);">
+                  <span class="inline-flex items-center gap-1.5 font-semibold" style="color: var(--foreground);">
+                    <span class="w-2.5 h-2.5 rounded-sm shrink-0" style="background: ${spec.css};"></span>
+                    ${escHtml(SHORT_SIGNAL_NAMES[sigId] || sigId)}
+                  </span>
+                  <span class="font-mono-num font-bold" style="color: var(--primary);">${escHtml(row.year)}</span>
+                </div>
+                <div class="text-xs mb-1.5" style="color: var(--muted-foreground);">${escHtml(sigMeta.name)}</div>
+                <div class="grid grid-cols-2 gap-x-3 gap-y-1 font-mono-num text-xs">
+                  <span style="color: var(--muted-foreground);">Learned Weight</span>
+                  <span class="text-right font-bold" style="color: var(--foreground);">${(w * 100).toFixed(2)}%</span>
+                  <span style="color: var(--muted-foreground);">vs. 12.5% EW</span>
+                  <span class="text-right font-semibold" style="color: ${signColor(deltaPp)};">${fmtNum(deltaPp, 2, true)} pp</span>
+                  <span style="color: var(--muted-foreground);">Trailing Train SR<sub>k</sub></span>
+                  <span class="text-right font-semibold" style="color: ${signColor(sr)};">${fmtNum(sr, 2)}</span>
+                  <span style="color: var(--muted-foreground);">Train Window</span>
+                  <span class="text-right" style="color: var(--muted-foreground);">${(row.train_bars || 0).toLocaleString()}d</span>
+                </div>
+                <div class="text-xs font-mono-num mt-1.5 pt-1 border-t" style="border-color: var(--card-border); color: var(--muted-foreground);">
+                  Rebal ${escHtml(row.rebalance_date)} (fit through ${escHtml(row.train_end_date)})
+                </div>
+              `;
+              tooltip.classList.add("visible");
+              const rect = container.getBoundingClientRect();
+              clampTooltipPos(tooltip, container, e.clientX - rect.left, e.clientY - rect.top);
+            });
+            el.addEventListener("mouseleave", () => tooltip.classList.remove("visible"));
+          });
+        }
+
+        bindWeightHover(barsWrap);
+        bindWeightHover(matrixWrap);
+
+        // Concise footnote summarizing bounds & recent regime rotation
+        const r2024 = rows.find(r => r.year === 2024);
+        const r2026 = rows.find(r => r.year === 2026);
+        let rotText = "";
+        if (r2024 && r2026 && r2024.weights && r2026.weights) {
+          const ry24 = (r2024.weights.REAL_YIELD_PROXY * 100).toFixed(1);
+          const ry26 = (r2026.weights.REAL_YIELD_PROXY * 100).toFixed(1);
+          const ts24 = (r2024.weights.TSMOM_BREAKOUT * 100).toFixed(1);
+          const ts26 = (r2026.weights.TSMOM_BREAKOUT * 100).toFixed(1);
+          const ma24 = (r2024.weights.TREND_MA_CROSS * 100).toFixed(1);
+          const ma26 = (r2026.weights.TREND_MA_CROSS * 100).toFixed(1);
+          rotText = ` \u00B7 2024\u21922026 Rotation: Real Yield ${ry24}%\u2192${ry26}%, Donchian 6M ${ts24}%\u2192${ts26}%, MA 50/200 ${ma24}%\u2192${ma26}%.`;
+        }
+        document.getElementById("wf-weights-footnote").textContent =
+          `Baseline: 12.5% equal weight per signal \u00B7 Bounds: [${floorPct}%, ${capPct}%] \u00B7 Teal cells = overweight (>12.5%), amber cells = underweight (<12.5%)${rotText}`;
+      }
+
+      function initValidationInteractions() {
+        const wf = VALIDATION && VALIDATION.walk_forward;
+        if (!wf || !wf.available) return;
+
+        // Linear / Log toggle
+        document.querySelectorAll("#wf-scale-group [data-wf-scale]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            wfState.scale = btn.getAttribute("data-wf-scale");
+            document.querySelectorAll("#wf-scale-group [data-wf-scale]").forEach(b => b.classList.toggle("active", b === btn));
+            drawWalkForwardCharts();
+          });
+        });
+
+        // Stacked Bars vs Matrix toggle
+        const btnBars = document.getElementById("wf-weights-tab-bars");
+        const btnMatrix = document.getElementById("wf-weights-tab-matrix");
+        const panelBars = document.getElementById("wf-weights-bars-panel");
+        const panelMatrix = document.getElementById("wf-weights-matrix-panel");
+        const titleEl = document.getElementById("wf-weights-title");
+
+        btnBars.addEventListener("click", () => {
+          wfState.weightsMode = "bars";
+          btnBars.classList.add("active");
+          btnMatrix.classList.remove("active");
+          panelBars.classList.remove("hidden");
+          panelMatrix.classList.add("hidden");
+          titleEl.textContent = "Annual Learned Signal Weights (2018\u20132026)";
+        });
+
+        btnMatrix.addEventListener("click", () => {
+          wfState.weightsMode = "matrix";
+          btnMatrix.classList.add("active");
+          btnBars.classList.remove("active");
+          panelMatrix.classList.remove("hidden");
+          panelBars.classList.add("hidden");
+          titleEl.textContent = "Annual Weight Allocation Heatmap Matrix (2018\u20132026)";
+        });
+
+        // Dual-pane canvas hover / touch sync
+        const container = document.getElementById("wf-charts-container");
+        const tooltip = document.getElementById("wf-tooltip");
+        const canvases = [document.getElementById("wf-equity-canvas"), document.getElementById("wf-drawdown-canvas")];
+
+        function handleMove(canvas, clientX, clientY) {
+          const m = canvas._meta;
+          if (!m || !m.N) return;
+          const rect = canvas.getBoundingClientRect();
+          const x = clientX - rect.left;
+          const frac = Math.max(0, Math.min(1, (x - m.pad.left) / m.pw));
+          const idx = Math.round(frac * (m.N - 1));
+          wfState.hoverIdx = idx;
+          drawWalkForwardCharts();
+
+          const dt = m.wfDates[idx];
+          const activeYr = dt ? dt.slice(0, 4) : "";
+          const orderedSeries = [m.seriesList[2], m.seriesList[1], m.seriesList[0]]; // WF, EW, GLD
+          const rowsHtml = orderedSeries.map(s => {
+            const val = s.eq[idx];
+            const ret = ((val / 10000) - 1) * 100;
+            const dd = s.dd[idx];
+            return `
+              <div class="flex items-center justify-between gap-3 py-0.5">
+                <span class="inline-flex items-center gap-1.5 truncate">
+                  <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background: var(${s.token});"></span>
+                  <span style="color: var(--foreground);">${escHtml(s.label)}</span>
+                </span>
+                <span class="font-mono-num text-right shrink-0">
+                  <strong style="color: var(--foreground);">${fmtCurrency(val)}</strong>
+                  <span style="color: ${signColor(ret)};"> (${fmtPct(ret, 1, true)})</span>
+                  <span style="color: var(--error);"> ${fmtPct(dd, 1, false)}</span>
+                </span>
+              </div>
+            `;
+          }).join("");
+
+          tooltip.innerHTML = `
+            <div class="font-mono-num font-bold pb-1 mb-1 border-b flex items-center justify-between gap-2" style="border-color: var(--card-border); color: var(--chart-6);">
+              <span>${escHtml(dt)}</span>
+              <span class="text-xs font-normal" style="color: var(--muted-foreground);">Weights: ${escHtml(activeYr)}</span>
+            </div>
+            <div class="space-y-0.5">${rowsHtml}</div>
+            <div class="text-xs mt-1 pt-1 border-t font-mono-num" style="border-color: var(--card-border); color: var(--muted-foreground);">Pure-OOS Equity (Cum Ret) &middot; Drawdown</div>
+          `;
+          tooltip.classList.add("visible");
+          const crect = container.getBoundingClientRect();
+          clampTooltipPos(tooltip, container, clientX - crect.left, clientY - crect.top);
+        }
+
+        function handleLeave() {
+          wfState.hoverIdx = null;
+          tooltip.classList.remove("visible");
+          drawWalkForwardCharts();
+        }
+
+        canvases.forEach(c => {
+          c.addEventListener("mousemove", e => handleMove(c, e.clientX, e.clientY));
+          c.addEventListener("mouseleave", handleLeave);
+          c.addEventListener("touchmove", e => {
+            if (e.touches && e.touches[0]) handleMove(c, e.touches[0].clientX, e.touches[0].clientY);
+          }, { passive: true });
+          c.addEventListener("touchend", handleLeave);
+        });
+      }
+
+      /* =====================================================================
          9. ORCHESTRATION, LIVE THEME REPAINT & RESIZE HANDLING
          ===================================================================== */
       function renderAllCharts() {
@@ -3409,6 +4563,10 @@
         renderCompositeGaugeSVG();
         drawEquityAndDrawdown();
         drawRiskReturnScatter();
+        if (VALIDATION && VALIDATION.walk_forward && VALIDATION.walk_forward.available) {
+          drawWalkForwardCharts();
+          renderWalkForwardWeights();
+        }
         if (modalState.openId) drawModalCharts();
       }
 
@@ -3424,6 +4582,10 @@
         initScatterInteractions();
         renderCorrelationHeatmap();
         initPortfolioAnalyticsTabs();
+        renderValidationSplitBlocks();
+        renderWalkForwardCardsAndSnapshot();
+        renderWalkForwardWeights();
+        initValidationInteractions();
         initModalInteractions();
         renderAutomationAndHistory();
 
