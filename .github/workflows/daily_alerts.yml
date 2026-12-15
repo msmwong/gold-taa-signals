@@ -50,7 +50,7 @@ jobs:
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip
+          python -m pip install --upgrade pip setuptools wheel
           pip install -r requirements.txt
           pip install --no-build-isolation --no-deps -e .
 
@@ -98,7 +98,7 @@ jobs:
 
           mkdir -p data/state dist
           git add -f data/state/*.json 2>/dev/null || true
-          git add dist/gold_taa_dashboard.html dist/index.html 2>/dev/null || true
+          git add data/processed/dashboard_payload.json dist/gold_taa_dashboard.html dist/index.html 2>/dev/null || true
 
           if git diff --staged --quiet; then
             echo "No state or dashboard changes to commit."
@@ -106,6 +106,9 @@ jobs:
             git commit -m "chore(daily): refresh Gold TAA dashboard and alert state [skip ci]"
             git push
           fi
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
 
       - name: Upload dashboard artifact for GitHub Pages
         uses: actions/upload-pages-artifact@v3
