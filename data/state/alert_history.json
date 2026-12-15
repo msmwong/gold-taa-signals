@@ -1,0 +1,20 @@
+[
+  {
+    "timestamp_hkt": "2026-12-15 08:20:00 HKT",
+    "type": "weekly",
+    "as_of_date": "2026-12-14",
+    "subject": "[Gold TAA Weekly Digest 2026-12-14] Underweight (-0.250 | SHORT -25%)",
+    "fingerprint": "8ba1c379f1e96017",
+    "triggers": [
+      {
+        "id": "SAFE_HAVEN_STRESS",
+        "action": "BUY",
+        "stance_label": "LONG",
+        "previous_stance_label": "FLAT"
+      }
+    ],
+    "mode": "smtp",
+    "recipient": "2 configured recipient(s)",
+    "status": "sent"
+  }
+]

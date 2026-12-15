@@ -1,0 +1,62 @@
+{
+  "as_of_date": "2026-12-14",
+  "updated_at_hkt": "2026-12-15 08:20:00 HKT",
+  "composite": {
+    "regime": -1,
+    "stance_label": "SHORT",
+    "weight": -0.25,
+    "score": -0.25,
+    "tier": "Underweight",
+    "action": "HOLD"
+  },
+  "signals": {
+    "TREND_MA_CROSS": {
+      "state": -1,
+      "stance_label": "SHORT",
+      "action": "HOLD",
+      "last_signal_date": "2026-08-28"
+    },
+    "TSMOM_BREAKOUT": {
+      "state": 0,
+      "stance_label": "FLAT",
+      "action": "HOLD",
+      "last_signal_date": "2026-03-19"
+    },
+    "RSI_REGIME": {
+      "state": 1,
+      "stance_label": "LONG",
+      "action": "HOLD",
+      "last_signal_date": "2026-11-20"
+    },
+    "ZSCORE_BBANDS": {
+      "state": 0,
+      "stance_label": "FLAT",
+      "action": "HOLD",
+      "last_signal_date": "2026-12-04"
+    },
+    "USD_INVERSE": {
+      "state": -1,
+      "stance_label": "SHORT",
+      "action": "HOLD",
+      "last_signal_date": "2026-10-07"
+    },
+    "REAL_YIELD_PROXY": {
+      "state": -1,
+      "stance_label": "SHORT",
+      "action": "HOLD",
+      "last_signal_date": "2026-11-10"
+    },
+    "GOLD_SPX_RS": {
+      "state": -1,
+      "stance_label": "SHORT",
+      "action": "HOLD",
+      "last_signal_date": "2026-10-01"
+    },
+    "SAFE_HAVEN_STRESS": {
+      "state": 1,
+      "stance_label": "LONG",
+      "action": "BUY",
+      "last_signal_date": "2026-12-14"
+    }
+  }
+}
