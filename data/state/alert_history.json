@@ -16,5 +16,23 @@
     "mode": "smtp",
     "recipient": "2 configured recipient(s)",
     "status": "sent"
+  },
+  {
+    "timestamp_hkt": "2026-12-16 17:43:22 HKT",
+    "type": "alert",
+    "as_of_date": "2026-12-14",
+    "subject": "[Gold TAA Signal Alert 2026-12-14] SAFE_HAVEN_STRESS:BUY | Composite -0.250",
+    "fingerprint": "faf33b32a96c2296",
+    "triggers": [
+      {
+        "id": "SAFE_HAVEN_STRESS",
+        "action": "BUY",
+        "stance_label": "LONG",
+        "previous_stance_label": "FLAT"
+      }
+    ],
+    "mode": "smtp",
+    "recipient": "2 configured recipient(s)",
+    "status": "sent"
   }
 ]
