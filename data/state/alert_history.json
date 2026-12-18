@@ -34,5 +34,23 @@
     "mode": "smtp",
     "recipient": "2 configured recipient(s)",
     "status": "sent"
+  },
+  {
+    "timestamp_hkt": "2026-12-18 09:16:24 HKT",
+    "type": "alert",
+    "as_of_date": "2026-12-16",
+    "subject": "[Gold TAA Signal Alert 2026-12-16] SAFE_HAVEN_STRESS:EXIT | Composite -0.375",
+    "fingerprint": "32c28b2e217185b3",
+    "triggers": [
+      {
+        "id": "SAFE_HAVEN_STRESS",
+        "action": "EXIT",
+        "stance_label": "FLAT",
+        "previous_stance_label": "LONG"
+      }
+    ],
+    "mode": "smtp",
+    "recipient": "2 configured recipient(s)",
+    "status": "sent"
   }
 ]

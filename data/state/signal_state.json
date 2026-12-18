@@ -1,12 +1,12 @@
 {
-  "as_of_date": "2026-12-14",
-  "updated_at_hkt": "2026-12-16 17:43:22 HKT",
+  "as_of_date": "2026-12-16",
+  "updated_at_hkt": "2026-12-18 09:16:24 HKT",
   "composite": {
     "regime": -1,
     "stance_label": "SHORT",
-    "weight": -0.25,
-    "score": -0.25,
-    "tier": "Underweight",
+    "weight": -0.5,
+    "score": -0.375,
+    "tier": "Strong Underweight",
     "action": "HOLD"
   },
   "signals": {
@@ -53,10 +53,10 @@
       "last_signal_date": "2026-10-01"
     },
     "SAFE_HAVEN_STRESS": {
-      "state": 1,
-      "stance_label": "LONG",
-      "action": "BUY",
-      "last_signal_date": "2026-12-14"
+      "state": 0,
+      "stance_label": "FLAT",
+      "action": "EXIT",
+      "last_signal_date": "2026-12-16"
     }
   }
 }
