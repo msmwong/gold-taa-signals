@@ -1,6 +1,6 @@
 {
-  "as_of_date": "2026-12-16",
-  "updated_at_hkt": "2026-12-18 09:16:24 HKT",
+  "as_of_date": "2026-12-18",
+  "updated_at_hkt": "2026-12-21 10:25:38 HKT",
   "composite": {
     "regime": -1,
     "stance_label": "SHORT",
@@ -55,7 +55,7 @@
     "SAFE_HAVEN_STRESS": {
       "state": 0,
       "stance_label": "FLAT",
-      "action": "EXIT",
+      "action": "HOLD",
       "last_signal_date": "2026-12-16"
     }
   }
