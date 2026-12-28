@@ -63,5 +63,16 @@
     "mode": "smtp",
     "recipient": "2 configured recipient(s)",
     "status": "sent"
+  },
+  {
+    "timestamp_hkt": "2026-12-28 11:00:33 HKT",
+    "type": "weekly",
+    "as_of_date": "2026-12-24",
+    "subject": "[Gold TAA Weekly Digest 2026-12-24] Strong Underweight (-0.375 | SHORT -50%)",
+    "fingerprint": "246ad80f4808e2d8",
+    "triggers": [],
+    "mode": "smtp",
+    "recipient": "2 configured recipient(s)",
+    "status": "sent"
   }
 ]
